@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StreamWars Tycoon</title>
+<meta name="claude:search" content="StreamWars Tycoon is a satirical streaming-service tycoon game, a modern remake of the classic Mad TV. You walk a cartoon director through an office tower by elevator, buy content licences, produce originals, plan binge or weekly releases, run marketing, sabotage rivals and keep a charming investor happy with gifts. Drawn as a colourful 2D cross-section of a skyscraper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheeky 90s tycoon satire, loud and friendly
+   IDEA: a cutaway of a corporate tower, like Mad TV's building
+   PICTURE: canvas cross-section with elevator, doors, walking bosses
+   COLOUR+TYPE: night-purple housing, warm floors, neon pink + gold; Baloo 2 / Nunito
+   LAYOUT: HUD bar, building stage, news ticker; rooms open as cartoon panels */
+:root{color-scheme:dark;--bg:#1b1630;--panel:#fff8ec;--ink:#24192f;--pink:#ff4f9a;--gold:#ffc83d;--line:#24192f;--muted:#6b5d78}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:15px/1.45 Nunito,"Trebuchet MS",sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;cursor:pointer}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:1000px;margin:0 auto;padding:10px}
+#hud{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#2b2148;border:3px solid #000;border-radius:14px;padding:8px 10px;box-shadow:0 4px 0 #000}
+#hud .logo{font:800 20px/1 "Baloo 2",sans-serif;color:var(--gold);margin-right:6px;text-shadow:2px 2px 0 #000;white-space:nowrap}
+.chip{background:#1b1630;border:2px solid #000;border-radius:10px;padding:3px 9px;font-weight:800;white-space:nowrap;font-size:14px}
+.chip small{color:#b9a9d6;font-weight:600;margin-right:3px}
+.hb{background:var(--gold);color:#000;border:2px solid #000;border-radius:10px;padding:4px 10px;font-weight:800;min-height:34px;box-shadow:0 2px 0 #000}
+.hb.on{background:var(--pink);color:#fff}
+.hb:active{transform:translateY(2px);box-shadow:none}
+.sp{flex:1}
+#stage{margin-top:8px;border:3px solid #000;border-radius:14px;overflow:hidden;box-shadow:0 5px 0 #000;background:#000;position:relative}
+#cv{display:block;width:100%;height:auto;cursor:default;touch-action:manipulation}
+#ticker{margin-top:8px;background:#000;border-radius:10px;overflow:hidden;white-space:nowrap;border:2px solid #444}
+#tickerInner{display:inline-block;padding:6px 0;color:var(--gold);font-weight:700;animation:tick 70s linear infinite;padding-left:100%}
+@keyframes tick{to{transform:translateX(-100%)}}
+#hint{font-size:13px;color:#b9a9d6;text-align:center;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--pink);color:#fff;border:3px solid #000;border-radius:12px;padding:8px 16px;font-weight:800;z-index:60;box-shadow:0 4px 0 #000;max-width:90vw;text-align:center}
+</style>
+<div id="app">
+  <div id="hud">
+    <span class="logo" id="hLogo">StreamWars</span>
+    <span class="chip"><small>Novac</small><span id="hMoney">0</span></span>
+    <span class="chip"><small>Pretplatnici</small><span id="hSubs">0</span></span>
+    <span class="chip"><small>Ugled</small><span id="hRep">0</span></span>
+    <span class="chip"><small>Valentina</small><span id="hAff">0</span></span>
+    <span class="chip" id="hTime">Dan 1</span>
+    <span class="sp"></span>
+    <button class="hb" data-sp="1">▶</button><button class="hb" data-sp="2">▶▶</button><button class="hb" data-sp="4">▶▶▶</button>
+    <button class="hb" id="bEnd">Završi dan</button>
+  </div>
+  <div id="stage"><canvas id="cv" width="960" height="664"></canvas></div>
+  <div id="ticker"><div id="tickerInner">Dobrodošli u Stream Tower…</div></div>
+  <div id="hint">Klikni na vrata da odeš do prostorije (lift te vozi između spratova). Sat se zaustavlja dok si u prostoriji, ali svaka akcija troši vrijeme. Dan se završava u 20:00.</div>
+</div>
+<div id="toast" class="hidden"></div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(10,6,20,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.panel{background:var(--panel);color:var(--ink);border:4px solid #000;border-radius:18px;width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 0 #000;overflow:hidden}
+.ph{display:flex;gap:14px;align-items:center;padding:12px 16px;border-bottom:4px solid #000;color:#fff}
+.ph .art{font-size:44px;line-height:1;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.4))}
+.ph h2{margin:0;font:800 28px/1.05 "Baloo 2",sans-serif;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.ph p{margin:2px 0 0;font-style:italic;opacity:.92;font-size:14px}
+.ph .x{margin-left:auto;background:#fff;color:#000;border:3px solid #000;border-radius:12px;padding:6px 14px;font-weight:800;box-shadow:0 3px 0 #000;min-height:44px}
+.pb{padding:14px 16px;overflow:auto}
+.pb h3{font:800 19px/1.1 "Baloo 2",sans-serif;margin:14px 0 8px}
+.pb h3:first-child{margin-top:0}
+.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.steps .btn{flex:none;min-height:36px;padding:5px 10px;font-size:14px}
+.wiz{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
+.side{position:sticky;top:0;gap:3px}
+.grid.sm{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+.pick{cursor:pointer}.pick:hover{transform:translateY(-2px)}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:10px}
+.slot{border:3px dashed #7b5ea7;border-radius:14px;padding:8px;text-align:center;min-height:118px;cursor:pointer;background:#fbf6ff;display:flex;flex-direction:column;gap:3px;justify-content:center}
+.slot.full{border-style:solid;border-color:#000;background:#fff;box-shadow:0 3px 0 #000}
+.mini{border:2px solid #000;border-radius:8px;background:#ffc83d;font-weight:800;min-width:32px;min-height:30px}
+@media(max-width:700px){.wiz{grid-template-columns:1fr}.side{position:static}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{background:#fff;border:3px solid #000;border-radius:14px;padding:10px;box-shadow:0 3px 0 #000;display:flex;flex-direction:column;gap:5px}
+.card.sel{background:#ffe9a8}
+.card .t{font-weight:800;font-size:15px;line-height:1.2}
+.card .m{font-size:13px;color:var(--muted)}
+.qb{height:9px;background:#eee;border:2px solid #000;border-radius:6px;overflow:hidden}
+.qb i{display:block;height:100%;background:linear-gradient(90deg,#ff4f9a,#ffc83d)}
+.btn{background:var(--gold);color:#000;border:3px solid #000;border-radius:11px;padding:7px 12px;font-weight:800;box-shadow:0 3px 0 #000;min-height:40px}
+.btn.p{background:var(--pink);color:#fff}
+.btn.g{background:#7be0a7}
+.btn.d{background:#ddd}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #000}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{background:#f1e6ff;border:2px dashed #7b5ea7;border-radius:12px;padding:8px 10px;font-size:14px}
+.pill{display:inline-block;border:2px solid #000;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;background:#fff;white-space:nowrap}
+.up{color:#0a8a4a}.dn{color:#c62828}
+select{font:inherit;font-size:16px;border:3px solid #000;border-radius:10px;padding:6px;background:#fff;min-height:42px;max-width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl td,.tbl th{border-bottom:2px solid #e6dcc8;padding:6px 4px;text-align:left}
+.tbl td.n{text-align:right;white-space:nowrap}
+.bar{height:14px;border:2px solid #000;border-radius:8px;background:#eee;overflow:hidden}
+.bar i{display:block;height:100%}
+.rep li{margin:4px 0}
+.chart{width:100%;height:150px;background:#fff;border:3px solid #000;border-radius:12px;display:block}
+.vport{font-size:84px;text-align:center;line-height:1}
+@media(max-width:600px){.ph .art{font-size:32px}.ph h2{font-size:21px}.ph p{display:none}}
+</style>
+<div id="modal" class="hidden"><div class="panel"><div class="ph" id="mh"></div><div class="pb" id="mb"></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>{n=Math.round(n);return (n<0?'-':'')+Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')};
+const eur=n=>fmt(n)+' €';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['Pon','Uto','Sri','Čet','Pet','Sub','Ned'];
+const MARKET=3000000;
+
+const GENRES=[
+ {id:'scifi',n:'Naučna fantastika',e:'🚀'},{id:'cook',n:'Kulinarski rijaliti',e:'🍳'},
+ {id:'crime',n:'True crime',e:'🔪'},{id:'romance',n:'Romansa',e:'💘'},
+ {id:'horror',n:'Horor',e:'👻'},{id:'comedy',n:'Komedija',e:'🤡'},
+ {id:'reality',n:'Bizarni rijaliti',e:'🏝️'},{id:'docu',n:'Dokumentarac',e:'🎥'},
+ {id:'anime',n:'Anime',e:'🌸'}];
+const GM=Object.fromEntries(GENRES.map(g=>[g.id,g]));
+const TITLES={
+ scifi:['Zvjezdani Kolonisti','Kvantni Komšija','Planeta Bez Wi-Fija','Robot Koji Je Htio Penziju','Galaktički Birokrata','Posljednji Server','Svemirska Pijaca','Kiber Baba','Crvotočina u Kupatilu','Android na Probnom Radu'],
+ cook:['Kuhinjski Pakao','Pita ili Smrt','Majstor Kuhinje: Penzioneri','Roštilj Bez Milosti','Sarma na Brzinu','Kuvanje sa Svekrvom','Ćevapi Pod Pritiskom','Vegan Za 7 Dana','Pečenje u Ponoć','Gladijatori Gibanice'],
+ crime:['Ko Je Ukrao Kosilicu?','Ubistvo u Kafani','Tajna Trećeg Sprata','Komšija Zna Sve','Nestali Daljinski','Slučaj Otpisanih Faktura','Detektiv Bez Licence','Krvavi Kućni Savjet','Ponoćni Poreznik','Dosije Parking'],
+ romance:['Ljubav u Liftu','Zaljubljen u Algoritam','Ljeto na Jadranu','Svadba Bez Mladoženje','Srce na Popustu','Poljubac iz Kol Centra','Romansa u Kancelariji','Spojevi Za Penzionere','Ljubav po Ugovoru','Moja Bivša je Influenserka'],
+ horror:['Noć u Odmaralištu','Ukleti Fikus','Prokleta Tabela','Tavan Broj 13','Zombi Sastanak','Duh Bivšeg Direktora','Ne Otvaraj Mejl','Lutka iz Ostave','Smrtonosni Bife','Kuća Van Wi-Fi Dometa'],
+ comedy:['Moj Šef je Golub','Kancelarija Haosa','Penzioneri na Mrežama','Komšije Iz Pakla','Ujak u Kripto Fazi','Svi Vole Zorana','Ženidba na Kredit','Tri Ministra i Beba','Kamp Za Odrasle','Opet Ponedjeljak'],
+ reality:['Ostrvo Bez Struje','Zamijeni Svekrvu','Ko Će Pojesti Više','Zatvoreni u Robnoj Kući','Brak na Prvi Klik','Farma Influensera','Preživi Šalter','Milioner sa Sela','Velika Selidba','Ko Je Najlijeniji'],
+ docu:['Tajni Život Golubova','Kripto: Uspon i Pad Mog Ujaka','Istina o Ćevapima','Planeta Kafana','Sistem Koji Ne Radi','Ljudi Koji Gledaju Bagere','Fikusi: Tihi Ratnici','Zemlja Fasada','Velika Burek Zavjera','Put Jedne Fakture'],
+ anime:['Napad na Šalter','Moj Komšija Samuraj','Neon Burek Nindža','Đak Koji Je Postao Server','Magična Penzionerka','Mecha Fića','Duhovi Starog Grada','Rakija no Kami','Ljubav u Tokiju i Prnjavoru','Sedam Mačeva Birokratije']};
+const SUFFIX=[' 2',': Povratak',' – Rediteljska verzija',': Nova generacija',' 3: Još gore',': Počeci',' (Rimejk)',': Osveta'];
+const DIRECTORS=[
+ {n:'Ognjen Eksplozić',s:72,g:'scifi',fee:30000,q:'Insistira na eksplozijama, čak i u kulinarskim emisijama.'},
+ {n:'Mira Simetrić',s:85,g:'comedy',fee:45000,q:'Snima samo savršeno simetrične kadrove. Glumci stoje u paru.'},
+ {n:'Đorđe Dugokadrić',s:90,g:'docu',fee:55000,q:'Nijedan kadar ne smije biti kraći od 9 minuta.'},
+ {n:'Sanja Vrištić',s:78,g:'horror',fee:35000,q:'Plaši ekipu da dobije „autentične” reakcije.'},
+ {n:'Lazar Bezscenarija',s:55,g:'reality',fee:12000,q:'Ne vjeruje u scenarije. Ni u raspored. Ni u plate.'},
+ {n:'Tihomir Hladni',s:82,g:'crime',fee:40000,q:'Svaka scena mora biti po kiši. I ona u zatvorenom.'},
+ {n:'Dunja Retro',s:68,g:'romance',fee:22000,q:'Snima na VHS kasete „zbog topline slike”.'},
+ {n:'Kosta Kamerić',s:60,g:'cook',fee:15000,q:'Pojede rekvizite prije snimanja.'},
+ {n:'Hana Animić',s:80,g:'anime',fee:38000,q:'S ekipom komunicira isključivo crtežima.'},
+ {n:'Bane Budžetić',s:40,g:'reality',fee:5000,q:'Najjeftiniji u gradu. Snima telefonom iz 2014.'}];
+const WRITERS=[
+ {n:'Ana Preokretić',s:85,fee:25000,q:'Svaka epizoda ima preokret. I preokret preokreta.'},
+ {n:'Milan Klišejić',s:45,fee:6000,q:'„Bila je mračna i olujna noć…” – svaki put.'},
+ {n:'ScriptBot 3000',s:35,fee:1500,q:'AI pisac. Likovi se zovu „Lik 1” i „Lik 2”.'},
+ {n:'Petar Flešbekić',s:70,fee:15000,q:'Pola serije su flešbekovi unutar flešbekova.'},
+ {n:'Ivana Klifhenger',s:80,fee:22000,q:'Završava svaku epizodu usred rečen…'},
+ {n:'Nikola Rimejković',s:58,fee:9000,q:'Nikad nije imao originalnu ideju. Ponosan je na to.'}];
+const ACTORS=[
+ {n:'Legendarni Ljubiša',s:92,star:.8,fee:110000,g:['crime','romance','docu','comedy'],q:'Pristaje samo ako dobije monolog.',mono:true},
+ {n:'Lepa Suzić',s:84,star:.7,fee:65000,g:['romance','crime'],q:'Plače na komandu. I van nje.'},
+ {n:'Dragan Mišićić',s:62,star:.6,fee:38000,g:['scifi','crime'],q:'Sve kaskaderske scene radi sam. I loše.'},
+ {n:'Bata Smješko',s:76,star:.5,fee:28000,g:['comedy','reality'],q:'Smije se svojim šalama prije nego što ih ispriča.'},
+ {n:'Kristina Vrisak',s:72,star:.4,fee:24000,g:['horror'],q:'Njen vrisak je osiguran na milion eura.'},
+ {n:'Šef Mile Roštilj',s:55,star:.6,fee:14000,g:['cook','reality'],q:'Pravi kuvar. Ne zna glumiti, ali i ne mora.'},
+ {n:'Dr. Narator Basić',s:80,star:.3,fee:18000,g:['docu'],q:'Glas od kojeg i golubovi zvuče važno.'},
+ {n:'Saša Seiyu',s:78,star:.4,fee:20000,g:['anime'],q:'Sinhronizuje 14 likova. Istovremeno.'},
+ {n:'Influenserka Tara',s:30,star:.95,fee:32000,g:['reality','romance'],q:'4 miliona pratilaca, nula talenta.'},
+ {n:'Nepoznati glumac',s:45,star:0,fee:3000,g:[],q:'Igrao „Prolaznika 2” u reklami za deterdžent.'}];
+const LOCS=[
+ {id:'green',n:'Zeleno platno',e:'🟩',cost:10000,f:{scifi:8,anime:6,all:0}},
+ {id:'kafana',n:'Seoska kafana',e:'🍺',cost:4000,f:{comedy:9,crime:7,reality:6,cook:4,all:-2}},
+ {id:'hospital',n:'Napuštena bolnica',e:'🏚️',cost:6000,f:{horror:13,crime:5,all:-4}},
+ {id:'beach',n:'Plaža na Jadranu',e:'🏖️',cost:18000,f:{romance:13,reality:9,comedy:4,all:-1}},
+ {id:'kitchen',n:'Profesionalna kuhinja',e:'🍽️',cost:8000,f:{cook:13,reality:5,comedy:3,all:-4}},
+ {id:'tower',n:'Ova zgrada (besplatno)',e:'🏢',cost:0,f:{comedy:5,crime:3,all:-3}},
+ {id:'ship',n:'Svemirski brod (set)',e:'🛸',cost:45000,f:{scifi:15,anime:7,comedy:2,all:-5}},
+ {id:'nature',n:'Divlja priroda',e:'🌲',cost:12000,f:{docu:13,horror:6,reality:4,all:0}},
+ {id:'tokyo',n:'„Tokijski” sokak u Prnjavoru',e:'🏮',cost:9000,f:{anime:13,crime:4,comedy:3,all:-2}}];
+const SCENES=[
+ {id:'boom',n:'Velika eksplozija',e:'💥',cost:15000,slot:'climax',f:{scifi:3,crime:2,anime:2,comedy:1}},
+ {id:'chase',n:'Potjera automobilima',e:'🚗',cost:20000,slot:'climax',f:{crime:3,scifi:2,comedy:1,anime:1}},
+ {id:'kiss',n:'Poljubac na kiši',e:'💋',cost:5000,slot:'climax',f:{romance:3,anime:2,comedy:0,crime:0}},
+ {id:'scare',n:'Jump scare',e:'😱',cost:3000,slot:'hook',f:{horror:3,comedy:0,crime:0}},
+ {id:'cold',n:'Hladni uvod: ubistvo',e:'🔦',cost:3000,slot:'hook',f:{crime:3,horror:2}},
+ {id:'fight',n:'Svađa za stolom',e:'🤬',cost:2000,slot:'hook',f:{reality:3,comedy:2,cook:2,crime:0}},
+ {id:'drone',n:'Dron snimak pejzaža',e:'🛩️',cost:5000,slot:'hook',f:{docu:3,romance:1,scifi:0,reality:0}},
+ {id:'chaos',n:'Kuhinjski haos',e:'🔥',cost:4000,slot:'any',f:{cook:3,reality:2,comedy:2}},
+ {id:'mono',n:'Monolog na kiši',e:'🎭',cost:1000,slot:'any',f:{crime:2,romance:2,docu:1,scifi:1,horror:0,anime:1}},
+ {id:'twist',n:'Preokret zapleta',e:'🌀',cost:2000,slot:'climax',f:{crime:3,horror:2,scifi:2,anime:1,romance:1}},
+ {id:'flash',n:'Flešbek',e:'⏪',cost:2000,slot:'any',f:{romance:2,crime:1,anime:2,docu:0}},
+ {id:'expert',n:'Intervju sa stručnjakom',e:'🎙️',cost:2000,slot:'any',f:{docu:3,crime:1}},
+ {id:'space',n:'Svemirska bitka',e:'🚀',cost:40000,slot:'climax',f:{scifi:3,anime:3}},
+ {id:'train',n:'Montaža treninga',e:'💪',cost:3000,slot:'any',f:{anime:3,comedy:2,reality:1,cook:1}},
+ {id:'elim',n:'Dramatična eliminacija',e:'🚪',cost:2000,slot:'climax',f:{reality:3,cook:3}},
+ {id:'song',n:'Pjesma i ples',e:'🎤',cost:8000,slot:'any',f:{comedy:2,romance:2,anime:2,reality:1}},
+ {id:'doll',n:'Ukleta lutka',e:'🪆',cost:2000,slot:'any',f:{horror:3,comedy:1}},
+ {id:'tasting',n:'Degustacija žirija',e:'🥄',cost:3000,slot:'any',f:{cook:3,reality:2,comedy:1}}];
+const PROPS=[
+ {id:'robot',n:'Kartonski robot',e:'🤖',cost:500,f:{scifi:1,comedy:2,anime:1},k:true},
+ {id:'shark',n:'Gumena ajkula',e:'🦈',cost:800,f:{horror:1,comedy:2},k:true},
+ {id:'costume',n:'Kostimi za maskenbal',e:'🎭',cost:700,f:{anime:2,comedy:2,reality:1},k:true},
+ {id:'ficus',n:'Ukleti fikus',e:'🪴',cost:300,f:{horror:2,comedy:2}},
+ {id:'tank',n:'Pravi tenk iz muzeja',e:'🪖',cost:30000,f:{scifi:2,crime:2,docu:3,comedy:2}},
+ {id:'antique',n:'Antikni namještaj',e:'🪑',cost:6000,f:{romance:2,crime:2,horror:3,docu:1}},
+ {id:'knife',n:'Zlatni nož za ćevape',e:'🔪',cost:2000,f:{cook:3,reality:2,crime:1}},
+ {id:'holo',n:'Holografski projektor',e:'💠',cost:15000,f:{scifi:3,anime:2}},
+ {id:'car',n:'Oldtajmer automobil',e:'🚙',cost:12000,f:{crime:3,romance:2,comedy:1}},
+ {id:'cam',n:'Kamera iz 1950.',e:'📷',cost:4000,f:{docu:3,romance:1,horror:1}},
+ {id:'grill',n:'Džinovski roštilj',e:'🍖',cost:3000,f:{cook:3,reality:2,comedy:1}},
+ {id:'roses',n:'Kamion ruža',e:'🌹',cost:5000,f:{romance:3,reality:1}}];
+const MUSIC=[
+ {id:'orch',n:'Simfonijski orkestar',e:'🎻',cost:40000,f:{scifi:10,romance:8,docu:8,horror:6,anime:6,all:2}},
+ {id:'synth',n:'Sintvejv 80-ih',e:'🌆',cost:8000,f:{scifi:9,crime:6,anime:7,all:-1}},
+ {id:'turbo',n:'Turbo-folk',e:'💃',cost:5000,f:{reality:11,comedy:8,cook:7,romance:2,all:-5}},
+ {id:'lofi',n:'Lo-fi bitovi',e:'🎧',cost:2000,f:{docu:5,anime:6,romance:3,all:0}},
+ {id:'violin',n:'Horor violine',e:'🎼',cost:6000,f:{horror:13,crime:6,all:-4}},
+ {id:'harm',n:'Narodna harmonika',e:'🪗',cost:3000,f:{cook:9,comedy:6,reality:5,docu:3,all:-3}},
+ {id:'ai',n:'AI muzika (besplatno)',e:'🤖',cost:0,f:{all:-5}},
+ {id:'hit',n:'Licencirani svjetski hit',e:'⭐',cost:60000,f:{romance:12,all:6},hype:0.3}];
+const VFX=[
+ {id:'none',n:'Bez efekata',e:'🚫',cost:0,f:{docu:3,reality:3,cook:3,romance:1,scifi:-10,anime:-6,horror:-3,all:0}},
+ {id:'practical',n:'Praktični efekti',e:'🧨',cost:15000,f:{horror:9,scifi:5,crime:5,comedy:3,all:1}},
+ {id:'cheap',n:'Jeftini CGI',e:'🖥️',cost:8000,f:{comedy:4,scifi:1,anime:2,all:-3}},
+ {id:'holly',n:'Holivudski CGI',e:'🌋',cost:120000,f:{scifi:14,anime:9,horror:5,all:3}}];
+const EDIT=[
+ {id:'fast',n:'Brza montaža (TikTok ritam)',e:'⚡',cost:0,f:{reality:6,comedy:4,anime:3,docu:-4,romance:-2,all:0}},
+ {id:'classic',n:'Klasična montaža',e:'✂️',cost:0,f:{all:2}},
+ {id:'slow',n:'Spora, umjetnička',e:'🐌',cost:0,f:{docu:6,romance:4,horror:4,reality:-6,comedy:-5,all:-1}}];
+const COMBOS=[
+ {id:'cult',n:'Kultni horor',g:'horror',need:{loc:'hospital',music:'violin',scene:'scare'},b:10,hype:0.5},
+ {id:'kpakao',n:'Kuhinjski pakao',g:'cook',need:{loc:'kitchen',music:'turbo',scene:'chaos'},b:10,hype:0.4},
+ {id:'retro',n:'Retro sci-fi',g:'scifi',need:{music:'synth',vfx:'practical',prop:'robot'},b:12,hype:0.5},
+ {id:'trash',n:'Toliko loše da je dobro',g:'comedy',need:{vfx:'cheap',prop:'shark',scene:'boom'},b:12,hype:0.6},
+ {id:'jadran',n:'Jadranska romansa',g:'romance',need:{loc:'beach',scene:'kiss',music:'hit'},b:10,hype:0.5},
+ {id:'shonen',n:'Šonen epopeja',g:'anime',need:{loc:'tokyo',scene:'train',music:'synth'},b:10,hype:0.4},
+ {id:'quiet',n:'Tihi dokumentarac',g:'docu',need:{edit:'slow',scene:'drone',music:'orch'},b:10,hype:0.3},
+ {id:'zoo',n:'Rijaliti zoološki vrt',g:'reality',need:{music:'turbo',scene:'fight',edit:'fast'},b:10,hype:0.6},
+ {id:'noir',n:'Kafanski noar',g:'crime',need:{loc:'kafana',prop:'car',scene:'mono'},b:10,hype:0.4}];
+const DILEMMAS=[
+ {t:'Glavni glumac želi da improvizuje cijelu scenu.',a:['Pusti ga',p=>{const v=Math.random()<0.5?6:-6;p.q+=v;return v>0?'Improvizacija je genijalna! (+6 kvaliteta)':'Improvizovao je reklamu za svoj podkast. (−6)'}],b:['Drži se scenarija',p=>{p.q-=1;return 'Glumac se duri u prikolici. (−1)'}]},
+ {t:'Pljusak je poplavio set.',a:['Popravi set (5.000 €)',p=>{S.money-=5000;return 'Set je kao nov.'}],b:['Snimaj na kiši',p=>{const ok=['crime','horror','romance'].includes(p.genre);p.q+=ok?3:-4;return ok?'Kiša je savršena za atmosferu! (+3)':'Sve izgleda mokro i tužno. (−4)'}]},
+ {t:'Režiser traži još 3 dana za „savršen kadar”.',a:['Daj mu vremena',p=>{p.q+=5;p.daysLeft+=3;p.total+=3;return 'Kadar je savršen. Kasnimo 3 dana. (+5)'}],b:['Nema šanse',p=>{p.q-=2;return 'Režiser snima sa suzama u očima. (−2)'}]},
+ {t:'Energetsko piće „Turbo Bik” nudi plaćeno pojavljivanje u filmu.',a:['Uzmi novac (+15.000 €)',p=>{S.money+=15000;p.q-=4;return 'Junak sada pije limenku u svakoj sceni. (−4)'}],b:['Odbij',()=>'Umjetnički integritet sačuvan. Novčanik prazan.']},
+ {t:'Scenarista je promijenio kraj: glavni lik je bio duh cijelo vrijeme.',a:['Prihvati',p=>{const v=['horror','crime'].includes(p.genre)?6:ri(-6,5);p.q+=v;return v>=0?'Publika će poludjeti! (+'+v+')':'Niko ništa ne razumije. ('+v+')'}],b:['Vrati stari kraj',p=>{p.daysLeft+=1;p.total+=1;return 'Prepravka košta jedan dan.'}]},
+ {t:'Paparaci su uslikali glumca kako jede rekvizite.',a:['Iskoristi za reklamu',p=>{p.hype=(p.hype||0)+0.4;p.q-=2;return 'Mem je viralan! (+hajp, −2)'}],b:['Zataškaj (3.000 €)',()=>{S.money-=3000;return 'Fotografije su „izgubljene”.'}]},
+ {t:'Kompozitor traži dvostruki honorar.',a:['Plati (8.000 €)',p=>{S.money-=8000;p.q+=1;return 'Muzika je još bolja. (+1)'}],b:['Zamijeni ga AI muzikom',p=>{p.q-=5;return 'Soundtrack zvuči kao muzika iz lifta. (−5)'}]},
+ {t:'Statista je slučajno odličan. Dati mu veću ulogu?',a:['Da!',p=>{const v=ri(-2,7);p.q+=v;return v>0?'Rođena je zvijezda! (+'+v+')':'Ipak nije bio toliko dobar. ('+v+')'}],b:['Ne, ostaje statista',()=>'Statista se vraća stajanju u pozadini.']},
+ {t:'Rekvizitu je „nestala” polovina rekvizita.',a:['Kupi nove (6.000 €)',()=>{S.money-=6000;return 'Sve je na broju.'}],b:['Snalazi se',p=>{const v=['comedy','reality'].includes(p.genre)?2:-3;p.q+=v;return v>0?'Improvizovani rekviziti su urnebesni! (+2)':'Svemirski brod je sada od kartona za jaja. (−3)'}]}];
+const GIFTS=[
+ {id:'book',n:'Potpisana knjiga „Disruptiraj sebe”',e:'📘',p:150,a:3},
+ {id:'orchid',n:'Buket orhideja',e:'🌸',p:300,a:5},
+ {id:'cake',n:'Vegan torta od kinoe',e:'🎂',p:450,a:6},
+ {id:'watch',n:'Pametni sat koji te osuđuje',e:'⌚',p:1200,a:9},
+ {id:'nft',n:'Uramljeni NFT majmuna',e:'🐒',p:2500,a:12},
+ {id:'scooter',n:'Električni trotinet',e:'🛴',p:3500,a:14},
+ {id:'spa',n:'Vikend u spa centru',e:'🧖',p:6000,a:18},
+ {id:'yacht',n:'Vikend na jahti',e:'🛥️',p:15000,a:28}];
+const GFT=Object.fromEntries(GIFTS.map(g=>[g.id,g]));
+const PROD_DELAYS=['glavni glumac traži prikolicu sa đakuzijem','režiser je otišao na „duhovno putovanje”','scenarista prepisuje kraj po 14. put','statisti štrajkuju zbog sendviča','kamera je pala u lonac sarme'];
+const FILLER=['Studija: gledalac u prosjeku 40 minuta bira šta će gledati, pa ugasi TV','Novi trend: serije od 3 epizode sa 7 sezona','Algoritam preporučio korisniku dokumentarac o samom sebi','Gledaoci traže dugme „Preskoči cijelu sezonu”','Kritičari: svaka nova serija je zapravo ista serija','Anketa: 87% pretplatnika ne zna da ima pretplatu','Striming servisi uvode pretplatu na pretplatu'];
+
+let S=null, uid=1, cur=null, speed=1, sf=null;
+
+function genTitle(g){
+ const used=new Set();
+ if(S){S.catalog.forEach(i=>used.add(i.title));S.offers.forEach(i=>used.add(i.title));S.rivals.forEach(r=>r.catalog.forEach(i=>used.add(i.title)));S.productions.forEach(p=>used.add(p.title));}
+ for(let k=0;k<20;k++){let t=pick(TITLES[g]);if(k>4)t+=pick(SUFFIX);if(!used.has(t))return t;}
+ return pick(TITLES[g])+' '+ri(4,99);
+}
+function initTrends(){const t={};GENRES.forEach(g=>t[g.id]=+rnd(0.7,1.4).toFixed(2));return t}
+function rollNext(o){const t={};GENRES.forEach(g=>t[g.id]=+clamp(o[g.id]*0.4+rnd(0.55,1.65)*0.6,0.5,1.7).toFixed(2));return t}
+function genOffer(){
+ const g=pick(GENRES).id, film=Math.random()<0.6, q=Math.round(clamp(rnd(15,92)+(Math.random()<0.15?10:0),8,98));
+ const dur=ri(20,60), eps=film?1:pick([6,8,10,12]);
+ const price=Math.round(q*q*rnd(6,10)*(film?1:1.6)*(dur/40)/500)*500+2000;
+ return {id:uid++,title:genTitle(g),genre:g,type:film?'film':'serija',eps,q,year:ri(1974,2023),dur,price};
+}
+function mkItem(o){return Object.assign({id:uid++,fresh:1,hype:0,status:'live',original:false,bingeT:0,airLeft:0,airNext:0,peak:0},o)}
+function rivalCat(n,qa,qb){const a=[];for(let i=0;i<n;i++){const g=pick(GENRES).id;a.push(mkItem({title:genTitle(g),genre:g,type:pick(['film','serija']),q:ri(qa,qb),fresh:rnd(0.5,1)}))}return a}
+
+function newGame(name){
+ uid=1;
+ S={name,day:1,min:480,money:250000,subs:5000,rep:50,price:9.99,capacity:30000,security:0,
+  catalog:[],featured:[null,null,null],productions:[],pendingRenew:[],offers:[],news:[],history:[],
+  trends:initTrends(),nextTrends:null,aff:60,inv:{},giftLog:{},whim:null,injectCD:0,rescueDay:-99,
+  starToken:0,hangover:0,hackedNext:false,premiereToday:false,coffees:0,chatted:false,sabToday:0,won:false,over:false,
+  likes:[],dislikes:[],combos:{},actPool:[],known:{},mkSel:null,dirPool:[],wrPool:[],rivals:[]};
+ S.nextTrends=rollNext(S.trends);
+ const gs=[...GIFTS].sort(()=>Math.random()-0.5);S.likes=[gs[0].id,gs[1].id];S.dislikes=[gs[2].id];
+ S.rivals=[
+  {id:0,name:'Streamzilla',e:'🦖',col:'#e2463b',boss:'Rex Gutić',subs:40000,money:400000,rep:55,sec:1,prod:null,angry:0,catalog:[]},
+  {id:1,name:'WatchHole+',e:'🕳️',col:'#2fae6a',boss:'Klara Bezdanić',subs:25000,money:300000,rep:50,sec:0,prod:null,angry:0,catalog:[]}];
+ S.rivals[0].catalog=rivalCat(6,35,70);S.rivals[1].catalog=rivalCat(5,30,65);
+ [['horror',31],['comedy',38],['romance',27]].forEach(([g,q])=>S.catalog.push(mkItem({title:genTitle(g),genre:g,type:'film',eps:1,q,expires:30+ri(0,10),price:6000})));
+ S.featured=S.catalog.map(i=>i.id);sf=null;
+ while(S.offers.length<7)S.offers.push(genOffer());
+ rollPools();
+ S.history.push({d:1,p:S.subs,a:S.rivals[0].subs,b:S.rivals[1].subs});
+ addNews(`📡 ${S.name} je upravo pokrenut. Investitori „umjereno optimistični”.`);
+ save();
+}
+function rollPools(){const sh=n=>[...Array(n).keys()].sort(()=>Math.random()-0.5);S.dirPool=sh(DIRECTORS.length).slice(0,4);S.wrPool=sh(WRITERS.length).slice(0,3);const ap=sh(ACTORS.length-1).slice(0,4);ap.push(ACTORS.length-1);S.actPool=ap}
+function addNews(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,40);updTicker()}
+function updTicker(){const items=S.news.slice(0,6).map(n=>n.t).concat([pick(FILLER),pick(FILLER)]);$('#tickerInner').textContent=items.join('   ✦   ')}
+function save(){try{localStorage.setItem('swt_save',JSON.stringify({S,uid}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('swt_save'));if(d&&d.S){S=d.S;uid=d.uid;S.combos=S.combos||{};if(!S.actPool||!S.actPool.length)rollPools();S.productions.forEach(p=>{if(!p.id)p.id=uid++;if(p.dil===undefined)p.dil=1});sf=null;return true}}catch(e){}return false}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.add('hidden'),2600)}
+
+function appeal(it,T){let a=(it.q/100)*it.fresh*(T[it.genre]||1)*(1+it.hype);if(it.bingeT>0)a*=2;if(it.airLeft>0)a*=1.4;return a}
+function attractOf(cat,feat,T){const fs=new Set(feat.filter(Boolean));let f=0,r=0;cat.forEach(i=>{if(i.status!=='live')return;const a=appeal(i,T);fs.has(i.id)?f+=a:r+=a});return f+Math.min(3,r*0.12)}
+const live=()=>S.catalog.filter(i=>i.status==='live');
+const critic=q=>q>=85?'remek-djelo':q>=70?'jako dobro':q>=55?'solidno':q>=40?'gledljivo uz telefon u ruci':'smeće (možda kultno smeće)';
+function spend(m){S.min+=m}
+function pay(c){if(S.money<c){toast('Nemaš dovoljno novca! Valentina možda pomogne…');return false}S.money-=c;return true}
+
+/* ---------------- END OF DAY ---------------- */
+function endDay(){
+ const L=[],T=S.trends,s0=S.subs,m0=S.money;
+ S.productions.forEach(p=>{
+  if(p.dilemma&&S.day>=p.dilemma.until){const d=DILEMMAS[p.dilemma.i];L.push(`🎬 „${p.title}”: niko nije odlučio, pa je ekipa izabrala „${d.b[0]}”. ${d.b[1](p)}`);p.q=clamp(p.q,5,100);p.dilemma=null}
+  if(p.dilemma&&p.daysLeft<=1){L.push(`⏸️ Snimanje „${p.title}” stoji dok ne riješiš problem na setu.`);return}
+  p.daysLeft--;
+  if(!p.dilemma&&p.dil>0&&p.daysLeft>1&&Math.random()<0.4){p.dil--;p.dilemma={i:ri(0,DILEMMAS.length-1),until:S.day+2};L.push(`🎬 Problem na setu „${p.title}”: ${DILEMMAS[p.dilemma.i].t} Odluči u Studiju (4. sprat).`)}
+  else if(Math.random()<0.05){p.daysLeft++;L.push(`🎬 „${p.title}”: ${pick(PROD_DELAYS)} (+1 dan).`)}});
+ S.productions.filter(p=>p.daysLeft<=0).forEach(p=>{
+  S.catalog.push(mkItem({title:p.title,genre:p.genre,type:p.type,eps:p.eps,q:p.q,hype:0.2+(p.hype||0),original:true,status:'ready',cost:p.cost,season:p.season}));
+  L.push(`✅ Završena produkcija „${p.title}”${p.combo?' ✨ '+p.combo:''}! Kritičari šapuću: ${critic(p.q)} (kvalitet ${p.q}). Odaberi izlazak u kancelariji.`)});
+ S.productions=S.productions.filter(p=>p.daysLeft>0);
+ S.catalog.forEach(it=>{
+  if(it.status!=='live')return;
+  if(it.airLeft>0){it.airNext--;if(it.airNext<=0){it.airLeft--;it.hype+=0.12;it.airNext=2;if(it.airLeft===0){L.push(`📺 Izašla je posljednja epizoda „${it.title}”.`);if(it.original&&it.type==='serija')it.renewDay=S.day+1}}}
+  if(it.bingeT>0){it.bingeT--;if(it.bingeT===0){S.hangover=4;L.push(`🍿 Bindž-mamurluk: svi su odgledali „${it.title}” i razmišljaju o otkazivanju pretplate.`)}}
+  if(it.renewDay&&it.renewDay<=S.day){delete it.renewDay;S.pendingRenew.push({id:it.id,since:S.day});L.push(`✂️ „${it.title}” čeka odluku na krovu: obnova ili otkazivanje.`)}});
+ const pool=Math.max(0,MARKET-S.subs-S.rivals.reduce((a,r)=>a+r.subs,0));
+ const att=attractOf(S.catalog,S.featured,T);
+ let gained=pool*0.00045*att*Math.pow(9.99/S.price,1.3)*(0.5+S.rep/100);
+ const lv=live(),airing=lv.filter(i=>i.airLeft>0).length;
+ let churn=0.013+(S.price-9.99)*0.0009-Math.min(0.005,lv.length*0.0004)-airing*0.0015+(S.hangover>0?0.004:0);
+ if(S.hangover>0)S.hangover--;
+ const load=S.subs*(S.premiereToday?1.35:1)+gained;
+ if(load>S.capacity){churn+=0.03;gained*=0.6;S.rep-=4;L.push(`🔥 SERVERI PALI! ${fmt(load)} gledalaca na ${fmt(S.capacity)} kapaciteta. Društvene mreže gore.`)}
+ if(S.hackedNext){churn+=0.025;S.hackedNext=false;L.push('💀 Posljedice hakerskog napada: gledaoci bježe.')}
+ churn=Math.max(0.003,churn);
+ S.subs=Math.max(0,Math.round(S.subs+gained-S.subs*churn));
+ const rev=S.subs*S.price/30,srv=S.capacity/1000*12+S.security*400,staff=900+S.productions.length*300,intr=S.money<0?-S.money*0.015:0;
+ S.money+=rev-srv-staff-intr;
+ L.push(`💶 Prihod ${eur(rev)} · serveri ${eur(srv)} · plate ${eur(staff)}${intr?' · kamata '+eur(intr):''}`);
+ const fs=new Set(S.featured);
+ lv.forEach(it=>{it.peak=Math.max(it.peak||0,appeal(it,T));const dec=it.bingeT>0?0.06:it.airLeft>0?0.005:fs.has(it.id)?0.04:0.015;it.fresh=Math.max(0.12,it.fresh-dec);it.hype*=0.88;if(it.hype<0.01)it.hype=0});
+ S.catalog=S.catalog.filter(it=>{if(it.expires&&it.expires<=S.day){L.push(`📼 Istekla licenca: „${it.title}”.`);return false}if(it.expires&&it.expires-S.day===3)L.push(`⚠️ Licenca za „${it.title}” ističe za 3 dana (Pravnik Mile, 3. sprat).`);return true});
+ S.featured=S.featured.map(id=>S.catalog.some(i=>i.id===id&&i.status==='live')?id:null);
+ S.pendingRenew=S.pendingRenew.filter(p=>{if(S.day-p.since>=7){const it=S.catalog.find(i=>i.id===p.id);L.push(`✂️ Niko nije odlučio o „${it?it.title:'?'}”, pa ju je algoritam sam otkazao. Tipično.`);return false}return true});
+ S.rivals.forEach(r=>rivalDay(r,pool,L));
+ if(S.whim){const w=S.whim;
+  if(w.type==='genre'){const f=S.catalog.find(i=>i.id===S.featured[0]);if(f&&f.genre===w.g)whimDone(L)}
+  if(w.type==='subs'&&S.subs>=w.target)whimDone(L);
+  if(S.whim&&S.day>=w.deadline){S.aff-=12;L.push(`💔 Valentina je razočarana. Želja „${w.text}” nije ispunjena.`);S.whim=null}
+ } else if(Math.random()<0.3)newWhim();
+ S.aff=clamp(S.aff-0.5,0,100);S.rep=clamp(S.rep,0,100);
+ if(Math.random()<0.3)pick(EVENTS)(L);
+ if(S.money<-150000){
+  if(S.aff>=50&&S.day-S.rescueDay>20){S.rescueDay=S.day;S.money=30000;S.aff-=35;L.push('💎 Valentina te je spasila bankrota hitnom injekcijom. „Ovo je posljednji put. Valjda.”')}
+  else S.over=true}
+ S.day++;
+ if((S.day-1)%7===0){S.trends=S.nextTrends;S.nextTrends=rollNext(S.trends);const so=GENRES.map(g=>g.id).sort((a,b)=>S.trends[b]-S.trends[a]);L.push(`📈 Novi algoritam sedmice: ${GM[so[0]].n} je u trendu, ${GM[so[8]].n} pada.`);addNews(`📈 Algoritam sedmice obožava: ${GM[so[0]].e} ${GM[so[0]].n}`)}
+ S.offers=S.offers.filter(()=>Math.random()>0.25);while(S.offers.length<7)S.offers.push(genOffer());
+ rollPools();S.coffees=0;S.chatted=false;S.sabToday=0;S.premiereToday=false;S.min=480;S.injectCD=Math.max(0,S.injectCD-1);
+ S.history.push({d:S.day,p:S.subs,a:S.rivals[0].subs,b:S.rivals[1].subs});if(S.history.length>120)S.history.shift();
+ updTicker();save();showReport(L,s0,m0);
+}
+function rivalDay(r,pool,L){
+ const T=S.trends,srt=[...r.catalog].sort((a,b)=>appeal(b,T)-appeal(a,T)),feat=srt.slice(0,3).map(i=>i.id);
+ const g=pool*0.00045*attractOf(r.catalog,feat,T)*(0.5+r.rep/100);
+ const ch=0.013-Math.min(0.005,r.catalog.length*0.0004)+(r.hacked?0.04:0);r.hacked=false;
+ r.subs=Math.max(1000,Math.round(r.subs+g-r.subs*ch));
+ r.money+=r.subs*9.99/30-(r.subs/1000*12+2500);
+ const fs=new Set(feat);
+ r.catalog.forEach(it=>{it.fresh=Math.max(0.12,it.fresh-(it.bingeT>0?0.06:fs.has(it.id)?0.04:0.015));it.hype*=0.88;if(it.bingeT>0)it.bingeT--});
+ r.catalog=r.catalog.filter(it=>!(it.expires&&it.expires<=S.day));
+ if(r.catalog.length>14){r.catalog.sort((a,b)=>appeal(b,T)-appeal(a,T));r.catalog.length=14}
+ if(Math.random()<0.33&&S.offers.length>2){const o=[...S.offers].sort((a,b)=>b.q*T[b.genre]-a.q*T[a.genre])[ri(0,2)];if(o&&r.money>o.price*1.3){r.money-=o.price;S.offers=S.offers.filter(x=>x!==o);r.catalog.push(mkItem({title:o.title,genre:o.genre,type:o.type,eps:o.eps,q:o.q,expires:S.day+o.dur}));L.push(`${r.e} ${r.name} je pokupio licencu za „${o.title}”.`)}}
+ if(!r.prod&&r.money>120000&&Math.random()<0.12){const gg=Math.random()<0.5?GENRES.map(x=>x.id).sort((a,b)=>T[b]-T[a])[0]:pick(GENRES).id;r.prod={title:genTitle(gg),genre:gg,q:ri(40,92),days:ri(7,13)};r.money-=ri(60000,160000)}
+ if(r.prod){r.prod.days--;if(r.prod.days<=0){r.catalog.push(mkItem({title:r.prod.title,genre:r.prod.genre,type:'serija',q:clamp(r.prod.q,5,100),hype:0.6,bingeT:3,original:true}));L.push(`${r.e} ${r.name} je premijerno izbacio „${r.prod.title}”.`);addNews(`${r.e} ${r.name} premijera: „${r.prod.title}”`);r.prod=null}}
+ if(r.money<0)r.money+=60000;
+ if(Math.random()<0.045+r.angry*0.08){r.angry=Math.max(0,r.angry-1);rivalSabotage(r,L)}
+}
+function rivalSabotage(r,L){
+ if(Math.random()>0.75-0.22*S.security){L.push(`🛡️ Tvoje obezbjeđenje je odbilo napad koji je, po svemu sudeći, naručio ${r.name}.`);return}
+ let t=pick(['hack','critics','poach']);
+ if(t==='poach'&&!S.productions.length)t='hack';
+ if(t==='hack'){S.hackedNext=true;L.push(`💀 Hakeri su probili tvoje servere! Trag vodi do ${r.name}. Sutra očekuj odliv pretplatnika.`)}
+ if(t==='critics'){const it=live().sort((a,b)=>b.q-a.q)[0];if(it){it.q=Math.max(5,it.q-10);L.push(`📝 Kritičari su „odjednom” zamrzili „${it.title}”. Neko ih je platio. (${r.name}?)`)}}
+ if(t==='poach'){const p=pick(S.productions);p.q=Math.max(5,p.q-15);L.push(`🎭 ${r.name} je preoteo glavnog glumca iz „${p.title}”! Kvalitet produkcije pada.`)}
+}
+function newWhim(){
+ const t=pick(['gift','genre','subs','original']),d=S.day;
+ if(t==='gift'){const g=pick(GIFTS);S.whim={type:'gift',gift:g.id,deadline:d+3,text:`poklon: ${g.e} ${g.n}`}}
+ if(t==='genre'){const g=pick(GENRES);S.whim={type:'genre',g:g.id,deadline:d+3,text:`${g.e} ${g.n} na #1 preporuci (provjera na kraju dana)`}}
+ if(t==='subs'){const tg=Math.round(S.subs*1.2/1000)*1000+2000;S.whim={type:'subs',target:tg,deadline:d+5,text:`${fmt(tg)} pretplatnika do dana ${d+5}`}}
+ if(t==='original'){const g=pick(GENRES);S.whim={type:'original',g:g.id,deadline:d+4,text:`novi original u žanru ${g.e} ${g.n}`}}
+ addNews(`💎 Valentina ima novu želju: ${S.whim.text}`);
+}
+function whimDone(L){S.aff=clamp(S.aff+15,0,100);const m=`💗 Valentina je oduševljena! Želja ispunjena: ${S.whim.text}.`;L?L.push(m):toast(m);S.whim=null}
+const pickLive=()=>{const l=live();return l.length?pick(l):null};
+const EVENTS=[
+ L=>{const it=pickLive();if(it){it.hype+=0.8;L.push(`🔥 Viralni mem: scena iz „${it.title}” je svuda na mrežama! (+hajp)`)}},
+ L=>{const g=pick(GENRES);S.trends[g.id]=+(S.trends[g.id]+0.3).toFixed(2);L.push(`🐦 Slavna ličnost objavila da obožava žanr ${g.n}. Trend raste.`)},
+ L=>{if(S.productions.length){S.productions.forEach(p=>p.daysLeft++);L.push('✊ Sindikat scenarista štrajkuje jedan dan. Sve produkcije kasne.')}},
+ L=>{S.rep=clamp(S.rep+3,0,100);L.push('🏆 Dobio si nagradu „Najmanje dosadan striming servis” (+ugled).')},
+ L=>{const r=pick(S.rivals);r.subs=Math.round(r.subs*0.97);L.push(`🤦 ${r.name} je slučajno otkazao svoju najgledaniju seriju. Algoritam se izvinio.`)},
+ L=>{S.money-=3000;L.push('🧾 Kazna od 3.000 € jer je tvoj logo „previše sličan” logou jedne picerije.')},
+ L=>{const it=pickLive();if(it){it.fresh=Math.min(1,it.fresh+0.3);L.push(`👴 Talas nostalgije: ljudi ponovo gledaju „${it.title}”.`)}}];
+
+/* ---------------- BUILDING / CANVAS ---------------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const W=960,H=664,ROOF=50,FH=84,NF=7,LX=480;
+const fTop=f=>ROOF+(NF-1-f)*FH, feet=f=>fTop(f)+FH-10;
+const FLOOR_NAMES=['Lobi','Konkurencija','Marketing i IT','Berza','Studio','Uprava','Serveri'];
+const FLOOR_COL=['#f3d9a4','#dccbea','#f7c7b8','#c3e3d8','#f3e4a4','#cddbf3','#d3d6dc'];
+const ROOMS=[
+ {id:'gifts',f:0,x:250,label:'Poklon šop',e:'🎁',col:'#e86a92'},{id:'reception',f:0,x:710,label:'Recepcija',e:'📰',col:'#7a8fa6'},
+ {id:'rival0',f:1,x:250,label:'Streamzilla',e:'🦖',col:'#e2463b'},{id:'rival1',f:1,x:710,label:'WatchHole+',e:'🕳️',col:'#2fae6a'},
+ {id:'marketing',f:2,x:250,label:'Marketing',e:'📣',col:'#f08a24'},{id:'hacker',f:2,x:710,label:'Žarko · IT usluge',e:'🕶️',col:'#333a45'},
+ {id:'market',f:3,x:250,label:'Berza sadržaja',e:'🎞️',col:'#2a9d8f'},{id:'legal',f:3,x:710,label:'Pravnik Mile',e:'⚖️',col:'#8d6e4a'},
+ {id:'studio',f:4,x:250,label:'Studio',e:'🎬',col:'#c9a227'},{id:'canteen',f:4,x:710,label:'Kantina',e:'☕',col:'#a0522d'},
+ {id:'office',f:5,x:250,label:'Tvoja kancelarija',e:'💼',col:'#3d5a98'},{id:'investor',f:5,x:710,label:'Valentina · Investitorka',e:'💎',col:'#b0417f'},
+ {id:'servers',f:6,x:250,label:'Serverska farma',e:'🖥️',col:'#4a6670'},{id:'cancel',f:6,x:710,label:'Odjel za otkazivanje',e:'✂️',col:'#9b2c2c'}];
+const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
+const lift={pos:0,door:1,target:null};
+const P={floor:0,x:130,state:'idle',tgt:null,dir:1,ph:0};
+const NPCS=[
+ {name:'Rex',col:'#e2463b',hair:'#222',floors:[1,2,3,4,6,0],floor:3,x:620,tx:620,t:2,a:1,st:'idle'},
+ {name:'Klara',col:'#2fae6a',hair:'#c0392b',floors:[1,2,3,0,4],floor:2,x:380,tx:380,t:1,a:1,st:'idle'},
+ {name:'Valentina',col:'#e75aa7',hair:'#f4c542',floors:[5,0,4],floor:5,x:820,tx:820,t:3,a:1,st:'idle',dress:true}];
+let hover=null;
+
+function updLift(dt){
+ if(lift.target===null)return;
+ if(Math.abs(lift.pos-lift.target)>0.001){
+  if(lift.door>0)lift.door=Math.max(0,lift.door-dt*3);
+  else{const d=lift.target-lift.pos,st=dt*2.8;lift.pos=Math.abs(d)<=st?lift.target:lift.pos+Math.sign(d)*st}
+ }else{lift.door=Math.min(1,lift.door+dt*3);if(lift.door>=1)lift.target=null}
+}
+const liftAt=f=>Math.abs(lift.pos-f)<0.001&&lift.door>=1;
+function walk(tx,dt){const d=tx-P.x,st=175*dt;P.dir=Math.sign(d)||P.dir;P.x=Math.abs(d)<=st?tx:P.x+Math.sign(d)*st;P.ph+=dt*11;return Math.abs(d)<=st}
+function updPlayer(dt){
+ const t=P.tgt;if(!t){if(P.state!=='inLift')P.state='idle';return}
+ if(P.state==='inLift'){
+  if(liftAt(t.floor)){P.floor=t.floor;P.state='walk'}
+  else if(lift.target!==t.floor)lift.target=t.floor;
+  return}
+ if(P.floor!==t.floor){
+  if(Math.abs(P.x-LX)>1){P.state='walk';walk(LX,dt)}
+  else{P.state='wait';if(liftAt(P.floor)){P.state='inLift';lift.target=t.floor}else if(lift.target===null)lift.target=P.floor}
+ }else{
+  if(Math.abs(P.x-t.x)>1){P.state='walk';walk(t.x,dt)}
+  else{P.tgt=null;P.state='idle';if(t.room)openRoom(t.room)}}
+}
+function updNpc(n,dt){
+ if(n.st==='walk'){const d=n.tx-n.x,st=110*dt;n.dir=Math.sign(d)||1;n.x=Math.abs(d)<=st?n.tx:n.x+Math.sign(d)*st;n.ph=(n.ph||0)+dt*10;if(Math.abs(d)<=st){n.st=n.leaving?'fade':'idle';n.t=rnd(1.5,5)}}
+ else if(n.st==='idle'){n.t-=dt;if(n.t<=0){if(Math.random()<0.4){n.leaving=true;n.tx=LX}else{n.tx=rnd(90,870);if(Math.abs(n.tx-LX)<50)n.tx+=120}n.st='walk'}}
+ else if(n.st==='fade'){n.a-=dt*2;if(n.a<=0){n.a=0;n.floor=pick(n.floors);n.x=LX;n.leaving=false;n.st='appear'}}
+ else if(n.st==='appear'){n.a+=dt*2;if(n.a>=1){n.a=1;n.st='walk';n.tx=rnd(90,870);if(Math.abs(n.tx-LX)<50)n.tx+=120}}
+}
+function skyCol(){
+ const m=S?S.min:600,stops=[[480,[143,211,255]],[960,[150,205,250]],[1080,[255,190,130]],[1200,[58,47,92]]];
+ let a=stops[0],b=stops[stops.length-1];for(let i=0;i<stops.length-1;i++)if(m>=stops[i][0]&&m<=stops[i+1][0]){a=stops[i];b=stops[i+1]}
+ const k=b[0]===a[0]?0:clamp((m-a[0])/(b[0]-a[0]),0,1);return `rgb(${a[1].map((v,i)=>Math.round(v+(b[1][i]-v)*k)).join(',')})`;
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function person(x,y,o){
+ const sw=o.walking?Math.sin(o.ph)*6:0;
+ ctx.save();ctx.globalAlpha=o.a??1;
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(x,y+1,12,3.5,0,0,7);ctx.fill();
+ ctx.strokeStyle='#2a2233';ctx.lineWidth=5;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(x-3,y-16);ctx.lineTo(x-3+sw,y-2);ctx.moveTo(x+3,y-16);ctx.lineTo(x+3-sw,y-2);ctx.stroke();
+ ctx.fillStyle='#111';ctx.fillRect(x-6+sw,y-3,7,3);ctx.fillRect(x-1-sw,y-3,7,3);
+ ctx.fillStyle=o.col;rr(x-10,y-38,20,o.dress?26:23,6);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.stroke();
+ if(!o.dress){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x-4,y-38);ctx.lineTo(x,y-31);ctx.lineTo(x+4,y-38);ctx.fill();ctx.fillStyle=o.tie||'#ffc83d';ctx.fillRect(x-1.5,y-35,3,10)}
+ ctx.strokeStyle=o.col;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-9,y-34);ctx.lineTo(x-11-sw*0.5,y-21);ctx.moveTo(x+9,y-34);ctx.lineTo(x+11+sw*0.5,y-21);ctx.stroke();
+ ctx.fillStyle='#f5c9a0';ctx.beginPath();ctx.arc(x,y-46,8.5,0,7);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle=o.hair;ctx.beginPath();ctx.arc(x,y-49,8.5,Math.PI*1.05,Math.PI*1.95);ctx.fill();
+ if(o.dress){ctx.fillRect(x-9,y-50,3,12);ctx.fillRect(x+6,y-50,3,12)}
+ ctx.fillStyle='#000';ctx.fillRect(x+(o.dir>0?2:-4),y-47,2,2.5);
+ if(o.label){ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';const w=ctx.measureText(o.label).width+8;ctx.fillStyle='rgba(0,0,0,.65)';rr(x-w/2,y-70,w,13,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(o.label,x,y-60)}
+ ctx.restore();
+}
+function drawFloor(f){
+ const y=fTop(f);
+ ctx.fillStyle=FLOOR_COL[f];ctx.fillRect(20,y,920,FH);
+ ctx.fillStyle='rgba(0,0,0,.035)';for(let x=20;x<940;x+=26)ctx.fillRect(x,y,12,FH);
+ [[34,88],[862,88]].forEach(([wx,ww])=>{ctx.fillStyle=skyCol();ctx.fillRect(wx,y+16,ww-24,44);ctx.fillStyle='rgba(40,30,70,.45)';for(let i=0;i<4;i++)ctx.fillRect(wx+4+i*16,y+38-((i*37+f*13)%18),12,30);ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeRect(wx,y+16,ww-24,44);ctx.beginPath();ctx.moveTo(wx+(ww-24)/2,y+16);ctx.lineTo(wx+(ww-24)/2,y+60);ctx.stroke()});
+ ctx.fillStyle='#6b4e36';ctx.fillRect(20,y+FH-10,920,10);ctx.fillStyle='#8a6a4a';ctx.fillRect(20,y+FH-10,920,3);
+ ctx.fillStyle='#3a2f45';ctx.fillRect(20,y,920,4);
+ ctx.fillStyle='#fff8d0';ctx.beginPath();ctx.arc(140,y+4,7,0,Math.PI);ctx.arc(820,y+4,7,0,Math.PI);ctx.fill();
+ ctx.fillStyle='#b8693c';ctx.fillRect(388,y+FH-26,16,16);ctx.fillStyle='#3f9b4c';ctx.beginPath();ctx.arc(396,y+FH-32,10,0,7);ctx.arc(390,y+FH-40,7,0,7);ctx.arc(402,y+FH-41,7,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.fillRect(560,y+24,36,26);ctx.strokeStyle='#5a4632';ctx.lineWidth=3;ctx.strokeRect(560,y+24,36,26);ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(['🏆','📊','🎭','📽️','🎬','📈','⚡'][f],578,y+43);
+ ctx.font='800 11px Nunito,sans-serif';ctx.fillStyle='rgba(0,0,0,.5)';ctx.textAlign='left';ctx.fillText(f+' · '+FLOOR_NAMES[f],LX+44,y+16);
+ ROOMS.filter(r=>r.f===f).forEach(r=>{
+  const dx=r.x-26,dy=y+22,hv=hover===r.id;
+  ctx.fillStyle='#3b2f2a';ctx.fillRect(dx-5,dy-3,62,55);
+  ctx.fillStyle=r.col;ctx.fillRect(dx,dy,52,52);
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(dx,dy,52,6);
+  ctx.fillStyle='rgba(255,255,230,.85)';ctx.fillRect(dx+14,dy+8,24,14);
+  ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(dx+44,dy+30,3,0,7);ctx.fill();
+  if(hv){ctx.strokeStyle='#ff4f9a';ctx.lineWidth=4;ctx.strokeRect(dx-7,dy-5,66,59)}
+  ctx.font='800 12px Nunito,sans-serif';const lab=r.e+' '+r.label,w=ctx.measureText(lab).width+14;
+  ctx.fillStyle=hv?'#ff4f9a':'#24192f';rr(r.x-w/2,y+5,w,16,6);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(lab,r.x,y+17);
+  if(r.id==='cancel'&&S&&S.pendingRenew.length||r.id==='office'&&S&&S.catalog.some(i=>i.status==='ready')||r.id==='investor'&&S&&S.whim||r.id==='studio'&&S&&S.productions.some(p=>p.dilemma)){ctx.fillStyle='#ff4f9a';ctx.beginPath();ctx.arc(r.x+w/2-2,y+6,7,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 10px sans-serif';ctx.fillText('!',r.x+w/2-2,y+10)}
+ });
+}
+function draw(){
+ ctx.fillStyle=skyCol();ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(40,30,70,.35)';for(let i=0;i<10;i++)ctx.fillRect(i*100-20,ROOF-10-((i*53)%30),70,40);
+ ctx.fillStyle='#2b2148';ctx.fillRect(12,ROOF-8,936,8);
+ ctx.strokeStyle='#2b2148';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(860,ROOF-8);ctx.lineTo(860,6);ctx.stroke();ctx.fillStyle=Date.now()%1000<500?'#ff4f9a':'#5a1030';ctx.beginPath();ctx.arc(860,6,5,0,7);ctx.fill();
+ ctx.font='800 26px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#2b2148';const nm='★ STREAM TOWER ★';ctx.strokeText(nm,W/2,ROOF-16);ctx.fillStyle='#ffc83d';ctx.fillText(nm,W/2,ROOF-16);
+ if(S){ctx.font='800 14px Nunito,sans-serif';ctx.textAlign='left';ctx.strokeText(S.name,40,ROOF-18);ctx.fillStyle='#ff4f9a';ctx.fillText(S.name,40,ROOF-18)}
+ ctx.fillStyle='#2b2148';ctx.fillRect(12,ROOF,8,NF*FH);ctx.fillRect(940,ROOF,8,NF*FH);
+ for(let f=0;f<NF;f++)drawFloor(f);
+ ctx.fillStyle='#4a4f5a';ctx.fillRect(LX-38,ROOF,76,NF*FH);
+ ctx.fillStyle='#3a3e47';for(let f=0;f<NF;f++){ctx.fillRect(LX-38,fTop(f),76,4);ctx.fillStyle='#ffc83d';ctx.font='800 10px Nunito';ctx.textAlign='center';ctx.fillText(Math.round(lift.pos)===f?'●':'○',LX,fTop(f)+13);ctx.fillStyle='#3a3e47'}
+ const cy=ROOF+(NF-1-lift.pos)*FH+16;
+ ctx.fillStyle='#f3e2b0';ctx.fillRect(LX-32,cy,64,FH-26);ctx.strokeStyle='#8a6a1e';ctx.lineWidth=3;ctx.strokeRect(LX-32,cy,64,FH-26);
+ if(P.state==='inLift')person(LX,cy+FH-28,{col:'#2c6fd1',hair:'#3b2a1a',dir:1,label:'TI'});
+ const dw=32*(1-lift.door);ctx.fillStyle='#c9a24a';ctx.fillRect(LX-32,cy,dw,FH-26);ctx.fillRect(LX+32-dw,cy,dw,FH-26);
+ if(dw>2){ctx.strokeStyle='#8a6a1e';ctx.lineWidth=1;ctx.strokeRect(LX-32,cy,dw,FH-26);ctx.strokeRect(LX+32-dw,cy,dw,FH-26)}
+ NPCS.forEach(n=>{if(n.a>0)person(n.x,feet(n.floor),{col:n.col,hair:n.hair,dir:n.dir||1,walking:n.st==='walk',ph:n.ph||0,a:n.a,dress:n.dress,label:n.name,tie:'#fff'})});
+ if(P.state!=='inLift')person(P.x,feet(P.floor),{col:'#2c6fd1',hair:'#3b2a1a',dir:P.dir,walking:P.state==='walk',ph:P.ph,label:'TI'});
+ ctx.fillStyle='#5d5a66';ctx.fillRect(0,H-26,W,26);ctx.fillStyle='#3d3a44';ctx.fillRect(0,H-12,W,12);ctx.fillStyle='#ffc83d';for(let x=0;x<W;x+=60)ctx.fillRect(x,H-7,30,2);
+}
+function canvasPt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function hit(p){
+ const f=NF-1-Math.floor((p.y-ROOF)/FH);if(f<0||f>=NF||p.y<ROOF)return null;
+ const y=fTop(f),room=ROOMS.find(r=>r.f===f&&Math.abs(p.x-r.x)<62&&p.y>y+3&&p.y<y+76);
+ return{f,room}
+}
+cv.addEventListener('mousemove',e=>{const h=hit(canvasPt(e));hover=h&&h.room?h.room.id:null;cv.style.cursor=hover?'pointer':'default'});
+cv.addEventListener('click',e=>{
+ if(!S||S.over||!$('#modal').classList.contains('hidden'))return;
+ const p=canvasPt(e),h=hit(p);if(!h)return;
+ if(h.room)P.tgt={floor:h.f,x:h.room.x,room:h.room.id};
+ else P.tgt={floor:h.f,x:clamp(Math.abs(p.x-LX)<40?LX:p.x,60,900),room:null};
+});
+
+/* ---------------- LOOP ---------------- */
+let last=performance.now(),hudT=0;
+function loop(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ const open=!$('#modal').classList.contains('hidden');
+ if(S&&!S.over){
+  if(!open){updLift(dt*speed);for(let i=0;i<speed;i++)updPlayer(dt);NPCS.forEach(n=>updNpc(n,dt));S.min+=dt*4*speed;if(S.min>=1200){S.min=1200;endDay()}}
+ }
+ draw();hudT-=dt;if(hudT<=0){hudT=0.2;if(S)hud()}
+ requestAnimationFrame(loop);
+}
+function hud(){
+ $('#hLogo').textContent=S.name;$('#hMoney').textContent=eur(S.money);$('#hMoney').style.color=S.money<0?'#ff6b6b':'';
+ $('#hSubs').textContent=fmt(S.subs);$('#hRep').textContent=Math.round(S.rep);
+ $('#hAff').textContent=Math.round(S.aff)+'/100';
+ const m=Math.floor(S.min);$('#hTime').textContent=`Dan ${S.day} · ${DAYS[(S.day-1)%7]} · ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+}
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
+document.querySelector('[data-sp="1"]').classList.add('on');
+$('#bEnd').onclick=()=>{if(S&&!S.over&&$('#modal').classList.contains('hidden')){S.min=1200;endDay()}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur&&cur!=='report'&&cur!=='intro'&&cur!=='end')closeModal()});
+
+/* ---------------- MODAL / ROOMS ---------------- */
+function modal(kind,col,art,title,sub,body,closeLabel){
+ cur=kind;
+ $('#mh').style.background=col;
+ $('#mh').innerHTML=`<div class="art">${art}</div><div><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div>${closeLabel?`<button class="x" id="mx">${closeLabel}</button>`:''}`;
+ $('#mb').innerHTML=body;$('#modal').classList.remove('hidden');
+ const x=$('#mx');if(x)x.onclick=closeModal;
+}
+function closeModal(){$('#modal').classList.add('hidden');if(cur&&RM[cur])P.x=RM[cur].x;cur=null;hud()}
+function openRoom(id){const r=RM[id];const v=VIEWS[id]();modal(id,r.col,r.e,r.label,v.sub,v.html,'Izađi');if(v.after)v.after()}
+function refresh(){if(cur&&RM[cur]){const sc=$('#mb').scrollTop;const v=VIEWS[cur]();$('#mb').innerHTML=v.html;if(v.after)v.after();$('#mb').scrollTop=sc}hud()}
+const qbar=q=>`<div class="qb" title="Kvalitet ${q}"><i style="width:${q}%"></i></div>`;
+const trendTag=g=>{const t=S.trends[g];return `<span class="pill ${t>=1.15?'up':t<=0.85?'dn':''}">${t>=1.15?'▲':t<=0.85?'▼':'•'} trend ×${t.toFixed(2)}</span>`};
+const gname=g=>`${GM[g].e} ${GM[g].n}`;
+function itemCard(it,btns){return `<div class="card"><div class="t">${esc(it.title)}</div><div class="m">${gname(it.genre)} · ${it.type==='film'?'film':'serija, '+it.eps+' ep.'}${it.original?' · <b>ORIGINAL</b>':''}</div>${qbar(it.q)}<div class="m">Kvalitet ${it.q} · svježina ${Math.round(it.fresh*100)}% ${it.hype>0.05?'· hajp +'+Math.round(it.hype*100)+'%':''}</div>${btns||''}</div>`}
+
+const VIEWS={
+ office(){
+  const lv=live().sort((a,b)=>appeal(b,S.trends)-appeal(a,S.trends)),ready=S.catalog.filter(i=>i.status==='ready');
+  const att=attractOf(S.catalog,S.featured,S.trends);
+  const slot=k=>`<div class="card"><div class="t">Preporuka #${k+1}${k===0?' (naslovna)':''}</div><select data-slot="${k}"><option value="">— prazno —</option>${lv.map(i=>`<option value="${i.id}" ${S.featured[k]===i.id?'selected':''}>${esc(i.title)} · ${GM[i.genre].e} · privlačnost ${appeal(i,S.trends).toFixed(2)}</option>`).join('')}</select></div>`;
+  return{sub:'„Algoritam je samo tabela sa samopouzdanjem.”',html:`
+   <h3>Preporuke sedmice (algoritam)</h3>
+   <div class="note">Tri naslova koja guraš gledaocima. Istaknuti naslovi privlače najviše pretplatnika, ali se brže „troše” (svježina pada). Trenutna privlačnost servisa: <b>${att.toFixed(2)}</b></div>
+   <div class="grid" style="margin-top:8px">${[0,1,2].map(slot).join('')}</div>
+   <h3>Spremno za izlazak ${ready.length?'('+ready.length+')':''}</h3>
+   ${ready.length?`<div class="grid">${ready.map(i=>itemCard(i,i.type==='film'?`<button class="btn p" onclick="A.release(${i.id},'film')">Premijera!</button>`:`<div class="row"><button class="btn p" onclick="A.release(${i.id},'binge')">Bindž: sve odjednom</button><button class="btn" onclick="A.release(${i.id},'weekly')">Jedna po jedna</button></div><div class="m">Bindž = ogroman skok 3 dana, pa „mamurluk” (odliv). Jedna po jedna = epizoda svaka 2 dana, stabilno zadržava pretplatnike.</div>`)).join('')}</div>`:'<p class="m">Nema završenih produkcija. Studio je na 4. spratu.</p>'}
+   <h3>Cijena pretplate: ${S.price.toFixed(2)} € mjesečno</h3>
+   <div class="row">${[5.99,7.99,9.99,12.99,15.99,19.99].map(p=>`<button class="btn ${S.price===p?'p':'d'}" onclick="A.price(${p})">${p.toFixed(2)} €</button>`).join('')}</div>
+   <p class="m">Skuplje = veći prihod po glavi, ali sporiji rast i više otkazivanja.</p>
+   <h3>Tržište (zadnjih ${S.history.length} dana)</h3>
+   <canvas class="chart" id="chart" width="800" height="150"></canvas>
+   <div class="row" style="margin-top:6px"><span class="pill" style="color:#2c6fd1">● ${esc(S.name)} ${fmt(S.subs)}</span><span class="pill" style="color:#e2463b">● Streamzilla ${fmt(S.rivals[0].subs)}</span><span class="pill" style="color:#2fae6a">● WatchHole+ ${fmt(S.rivals[1].subs)}</span></div>
+   <p class="m">Cilj: <b>600.000 pretplatnika</b> i prvo mjesto na tržištu.</p>`,
+   after(){document.querySelectorAll('[data-slot]').forEach(s=>s.onchange=()=>A.feature(+s.dataset.slot,+s.value||null));drawChart()}};
+ },
+ market(){
+  return{sub:'„Sve je na prodaju. Naročito B-filmovi iz 1987.”',html:`
+   <div class="note">Licence odmah ulaze u katalog i važe ograničen broj dana. Konkurencija kupuje sa iste berze – ko prvi, njegov hit. Svaka kupovina traje 20 minuta.</div>
+   <div class="grid" style="margin-top:10px">${S.offers.map(o=>`<div class="card"><div class="t">${esc(o.title)} <span class="m">(${o.year})</span></div><div class="m">${gname(o.genre)} · ${o.type==='film'?'film':'serija, '+o.eps+' ep.'}${o.q<35?' · B-film':''}</div>${qbar(o.q)}<div class="row"><span class="pill">Kvalitet ${o.q}</span>${trendTag(o.genre)}</div><div class="m">Licenca ${o.dur} dana</div><button class="btn p" onclick="A.buy(${o.id})">Kupi · ${eur(o.price)}</button></div>`).join('')}</div>`};
+ },
+ legal(){
+  const lic=S.catalog.filter(i=>i.expires).sort((a,b)=>a.expires-b.expires);
+  return{sub:'„Pročitao sam ugovor. Niko drugi nije, ali ja jesam.”',html:`
+   <h3>Licence u katalogu</h3>
+   ${lic.length?`<table class="tbl"><tr><th>Naslov</th><th>Ističe</th><th></th></tr>${lic.map(i=>{const c=Math.round((i.price||8000)*0.4/500)*500+1000;return `<tr><td>${esc(i.title)}<br><span class="m">${gname(i.genre)} · svježina ${Math.round(i.fresh*100)}%</span></td><td class="n">${i.expires-S.day<=3?'<b class="dn">':'<b>'}za ${i.expires-S.day} d.</b></td><td class="n"><button class="btn" onclick="A.extend(${i.id},${c})">+30 dana · ${eur(c)}</button></td></tr>`}).join('')}</table>`:'<p class="m">Nemaš licenci. Mile je tužan.</p>'}
+   <p class="m">Mile: „Originali su vaši zauvijek. Licence… e, to je druga priča.”</p>`};
+ },
+ studio(){
+  sfFix();const c=studioCalc(),st=sf.step,g=sf.g,ser=sf.fmt==='serija',n=sf.scenes.length;
+  const grade=x=>x>=0.85?['A','#0a8a4a']:x>=0.7?['B','#5aa02c']:x>=0.55?['C','#c9a227']:x>=0.4?['D','#e07b24']:['F','#c62828'];
+  const tabs=`<div class="steps">${STEPS.map((s,i)=>`<button class="btn ${i===st?'p':'d'}" onclick="A.step(${i})">${i+1}. ${s}</button>`).join('')}</div>`;
+  const side=`<div class="card side"><div class="t">🎬 Procjena kritičara</div>${c.comps.map(([nm,v,w])=>{const [l,col]=grade(v);return `<div class="m" style="display:flex;justify-content:space-between;gap:6px"><span>${nm} <span style="opacity:.6">×${w}</span></span><b style="color:${col}">${l}</b></div><div class="bar" style="height:8px"><i style="width:${Math.round(v*100)}%;background:${col}"></i></div>`}).join('')}
+   <div class="t" style="margin-top:8px">Očekivani kvalitet ≈ ${Math.round(c.q)} <span class="m">(±6)</span></div><div class="m">${critic(c.q)}</div>
+   <div class="m" style="margin-top:6px">Budžet: <b>${eur(c.cost)}</b><br>Snimanje: <b>~${c.days} dana</b>${c.hype>0.05?'<br>Hajp na premijeri: +'+Math.round(c.hype*100)+'%':''}${S.starToken?'<br>⭐ Preoteta zvijezda: +8':''}${c.empty?`<br><b class="dn">Prazne scene: ${c.empty}</b>`:''}</div></div>`;
+  const pickCard=(sel,on,inner)=>`<div class="card pick ${sel?'sel':''}" onclick="${on}">${inner}</div>`;
+  let body='';
+  if(st===0)body=`<h3>Žanr</h3><div class="grid sm">${GENRES.map(x=>pickCard(g===x.id,`A.sfs('g','${x.id}')`,`<div class="t">${x.e} ${x.n}</div>${trendTag(x.id)}`)).join('')}</div>
+   <h3>Format</h3><div class="row">${[['film',0],['serija',6],['serija',8],['serija',10]].map(([f,e])=>`<button class="btn ${sf.fmt===f&&(f==='film'||sf.eps===e)?'p':'d'}" onclick="A.fmt('${f}',${e})">${f==='film'?'Film (5 scena)':'Serija, '+e+' ep. (6 scena)'}</button>`).join('')}</div>
+   <h3>Produkcijske vrijednosti</h3><div class="grid">${['Niske: snima se u garaži','Srednje: prava ekipa i svjetla','Visoke: kamioni, kranovi, ketering'].map((nm,i)=>pickCard(sf.lvl===i,`A.sfs('lvl',${i})`,`<div class="t">${nm}</div><div class="m">Ekipa ${eur(CREW[i])} dnevno</div>`)).join('')}</div>`;
+  if(st===1){
+   body=`<h3>Režiser</h3><div class="grid">${S.dirPool.map(i=>{const d=DIRECTORS[i];return pickCard(sf.d===i,`A.sfs('d',${i})`,`<div class="t">${d.n}</div><div class="m">Vještina ${d.s} · ${gname(d.g)}${d.g===g?' <b class="up">✔ njegov žanr</b>':''}</div><div class="m"><i>${d.q}</i></div><b>${eur(d.fee)}</b>`)}).join('')}</div>
+   <h3>Scenarista</h3><div class="grid">${S.wrPool.map(i=>{const w=WRITERS[i];return pickCard(sf.w===i,`A.sfs('w',${i})`,`<div class="t">${w.n}</div><div class="m">Vještina ${w.s}</div><div class="m"><i>${w.q}</i></div><b>${eur(w.fee)}</b>`)}).join('')}</div>
+   <h3>Glavna uloga</h3><div class="grid">${S.actPool.map(i=>{const a=ACTORS[i],fit=a.g.includes(g)?'<b class="up">✔ odgovara žanru</b>':a.g.length?'<b class="dn">✖ nije njegov žanr</b>':'neutralno';return pickCard(sf.a===i,`A.sfs('a',${i})`,`<div class="t">${a.n}</div><div class="m">Gluma ${a.s} · zvijezda ${'★'.repeat(Math.round(a.star*5))||'—'}</div><div class="m">${fit}</div><div class="m"><i>${a.q}</i></div><b>${eur(a.fee*(ser?1.5:1))}</b>`)}).join('')}</div>`}
+  if(st===2)body=`<h3>Lokacija snimanja</h3><div class="grid sm">${LOCS.map(l=>pickCard(sf.loc===l.id,`A.sfs('loc','${l.id}')`,`<div style="font-size:30px">${l.e}</div><div class="t">${l.n}</div>${fitPill(fv(l.f,g),true)}<b>${eur(l.cost*(ser?1.5:1))}</b>`)).join('')}</div>`;
+  if(st===3){
+   const slotName=i=>i===0?'Uvod 🪝':i===n-1?'Vrhunac 🏔️':'Scena '+(i+1);
+   body=`<div class="note">Složi scenario od ${n} scena. Uvodu treba „udica” 🪝, kraju vrhunac 🏔️. Raznovrsnost se nagrađuje, ponavljanje kažnjava. Klikni karticu da je dodaš, klikni scenu u scenariju da je ukloniš, strelicama mijenjaš redoslijed.</div>
+   <div class="slots">${sf.scenes.map((id,i)=>{const s=id&&byId(SCENES,id);return `<div class="slot ${s?'full':''}" onclick="A.unscene(${i})"><div class="m">${slotName(i)}</div>${s?`<div style="font-size:28px">${s.e}</div><div class="t" style="font-size:13px">${s.n}</div><div class="row" style="justify-content:center;gap:4px"><button class="mini" onclick="event.stopPropagation();A.mvscene(${i},-1)">◀</button><button class="mini" onclick="event.stopPropagation();A.mvscene(${i},1)">▶</button></div>`:'<div style="font-size:28px;opacity:.3">＋</div>'}</div>`}).join('')}</div>
+   <h3>Kartice scena</h3><div class="grid sm">${SCENES.map(s=>pickCard(sf.scenes.includes(s.id),`A.addscene('${s.id}')`,`<div class="t">${s.e} ${s.n}</div><div class="row">${fitPill(sv(s,g))}${s.slot==='hook'?'<span class="pill">🪝 udica</span>':s.slot==='climax'?'<span class="pill">🏔️ vrhunac</span>':''}</div><div class="m">${eur(s.cost*(ser?sf.eps/4:1))}</div>`)).join('')}</div>`}
+  if(st===4)body=`<h3>Rekviziti (do 3) · izabrano ${sf.props.length}/3</h3><div class="note">Kič rekviziti (🎪) su zlato za komediju i rijaliti, a sramota svuda drugdje.</div><div class="grid sm" style="margin-top:8px">${PROPS.map(p=>pickCard(sf.props.includes(p.id),`A.prop('${p.id}')`,`<div style="font-size:30px">${p.e}</div><div class="t">${p.n}${p.k?' 🎪':''}</div>${fitPill(propVal(p,g))}<b>${eur(p.cost)}</b>`)).join('')}</div>`;
+  if(st===5)body=`<h3>Muzika</h3><div class="grid sm">${MUSIC.map(m=>pickCard(sf.music===m.id,`A.sfs('music','${m.id}')`,`<div style="font-size:28px">${m.e}</div><div class="t">${m.n}</div>${fitPill(fv(m.f,g),true)}${m.hype?'<span class="pill">+hajp</span>':''}<b>${eur(m.cost)}</b>`)).join('')}</div>
+   <h3>Specijalni efekti</h3><div class="grid sm">${VFX.map(v=>pickCard(sf.vfx===v.id,`A.sfs('vfx','${v.id}')`,`<div style="font-size:28px">${v.e}</div><div class="t">${v.n}</div>${fitPill(fv(v.f,g),true)}<b>${eur(v.cost*(ser?1.3:1))}</b>`)).join('')}</div>
+   <h3>Montaža</h3><div class="grid sm">${EDIT.map(v=>pickCard(sf.edit===v.id,`A.sfs('edit','${v.id}')`,`<div style="font-size:28px">${v.e}</div><div class="t">${v.n}</div>${fitPill(fv(v.f,g),true)}<b>besplatno</b>`)).join('')}</div>`;
+  if(st===6){
+   const a=ACTORS[sf.a],loc=byId(LOCS,sf.loc),mu=byId(MUSIC,sf.music),vx=byId(VFX,sf.vfx),ed=byId(EDIT,sf.edit);
+   body=`<h3>Pregled projekta</h3><table class="tbl">
+    <tr><td>Žanr i format</td><td>${gname(g)} · ${ser?'serija, '+sf.eps+' ep.':'film'}</td></tr>
+    <tr><td>Ekipa</td><td>režija ${DIRECTORS[sf.d].n}, scenario ${WRITERS[sf.w].n}, glavna uloga ${a.n}</td></tr>
+    <tr><td>Lokacija</td><td>${loc.e} ${loc.n}</td></tr>
+    <tr><td>Scenario</td><td>${sf.scenes.map(id=>id?byId(SCENES,id).e+' '+byId(SCENES,id).n:'<b class="dn">— prazno —</b>').join(' → ')}</td></tr>
+    <tr><td>Rekviziti</td><td>${sf.props.map(id=>byId(PROPS,id).e+' '+byId(PROPS,id).n).join(', ')||'nema'}</td></tr>
+    <tr><td>Muzika i post</td><td>${mu.e} ${mu.n} · ${vx.n} · ${ed.n}</td></tr></table>
+    ${c.combo?`<div class="note" style="margin-top:8px">✨ ${S.combos[c.combo.id]?'Kombinacija <b>'+c.combo.n+'</b> je aktivna (+'+c.combo.b+' kvaliteta)!':'Ekipa šapuće da se na ovom setu sprema nešto posebno…'}</div>`:''}
+    ${a.mono&&!sf.scenes.includes('mono')?'<div class="note" style="margin-top:8px">⚠️ Legendarni Ljubiša nema monolog i neće se truditi.</div>':''}
+    <div class="row" style="margin-top:10px"><button class="btn p" onclick="A.produce()" ${c.empty?'disabled':''}>🎬 Klapa! Kreni sa snimanjem · ${eur(c.cost)}</button></div>`}
+  const nav=`<div class="row" style="margin-top:12px">${st>0?`<button class="btn d" onclick="A.step(${st-1})">◀ Nazad</button>`:''}${st<6?`<button class="btn" onclick="A.step(${st+1})">Dalje ▶</button>`:''}</div>`;
+  const prods=S.productions.length?S.productions.map(p=>{const d=p.dilemma&&DILEMMAS[p.dilemma.i];return `<div class="card" style="margin-bottom:8px"><div class="t">${esc(p.title)}</div><div class="m">${gname(p.genre)} · ${p.type==='film'?'film':p.eps+' ep.'} · režija ${esc(p.dir)}${p.actor?' · glavna uloga '+esc(p.actor):''}${p.combo?' · ✨ '+p.combo:''}</div><div class="bar"><i style="width:${Math.round((1-p.daysLeft/p.total)*100)}%;background:#ffc83d"></i></div><div class="m">Još ${p.daysLeft} d.</div>${d?`<div class="note"><b>⚠️ Problem na setu:</b> ${d.t}<div class="row" style="margin-top:6px"><button class="btn p" onclick="A.dil(${p.id},0)">${d.a[0]}</button><button class="btn" onclick="A.dil(${p.id},1)">${d.b[0]}</button></div><div class="m">Rok za odluku: kraj dana ${p.dilemma.until}.</div></div>`:''}</div>`}).join(''):'<p class="m">Ništa se ne snima. Kamere skupljaju prašinu.</p>';
+  return{sub:'„Svaki genije je u stvari samo neko sa budžetom.”',html:`${tabs}<div class="wiz"><div>${body}${nav}</div>${side}</div>
+   <h3>U produkciji</h3>${prods}
+   <h3>Tajne kombinacije (${Object.keys(S.combos).length}/${COMBOS.length})</h3><div class="row">${COMBOS.map(x=>S.combos[x.id]?`<span class="pill up">✨ ${x.n} · ${GM[x.g].e}</span>`:`<span class="pill">❓ ${GM[x.g].e} ???</span>`).join('')}</div>
+   <p class="m">Prava kombinacija lokacije, scena, muzike, rekvizita i efekata daje veliki bonus. Kuvarica Rada u Kantini ponekad nešto načuje.</p>`};
+ },
+ marketing(){
+  const items=S.catalog.filter(i=>i.status==='live'||i.status==='ready');
+  if(!items.some(i=>i.id===S.mkSel))S.mkSel=items[0]?items[0].id:null;
+  const it=items.find(i=>i.id===S.mkSel);
+  return{sub:'„Nije važno da li je serija dobra. Važno je da li je mem.”',html:`
+   <h3>Koji naslov guramo?</h3>
+   ${items.length?`<select id="mkS">${items.map(i=>`<option value="${i.id}" ${i.id===S.mkSel?'selected':''}>${esc(i.title)} · hajp +${Math.round(i.hype*100)}%${i.status==='ready'?' (još nije izašao)':''}</option>`).join('')}</select>
+   ${it?`<div style="margin-top:8px;max-width:320px">${itemCard(it)}</div>`:''}
+   <h3>Kampanje</h3>
+   <div class="grid">
+    <div class="card"><div class="t">🎞️ Trejler</div><div class="m">Pristojan trejler sa dramatičnom muzikom i natpisom „Ove jeseni…”. Sigurno.</div><b>+30% hajp</b><button class="btn" onclick="A.mk('trailer')">8.000 €</button></div>
+    <div class="card"><div class="t">🤳 Influenseri</div><div class="m">50 influensera „spontano” plače dok gleda. 15% šanse za skandal.</div><b>+80% hajp</b><button class="btn" onclick="A.mk('infl')">25.000 €</button></div>
+    <div class="card"><div class="t">🔥 Vještačka kontroverza</div><div class="m">Anonimni nalog tvrdi da je serija „opasna za društvo”. 40% šanse da se obije o glavu.</div><b>+120% hajp, rizik po ugled</b><button class="btn p" onclick="A.mk('contro')">12.000 €</button></div>
+   </div><p class="m">Hajp opada oko 12% dnevno. Svaka kampanja traje 30 minuta.</p>`:'<p class="m">Nemaš šta da reklamiraš.</p>'}`,
+   after(){const s=$('#mkS');if(s)s.onchange=()=>{S.mkSel=+s.value;refresh()}}};
+ },
+ hacker(){
+  const opts=[['ddos','💥 DDoS napad na servere','Obara im servere – gube pretplatnike, više ako imaju svježu premijeru.',20000],['critics','📝 Potkupi kritičare','Njihov najjači naslov dobija katastrofalne recenzije (−15 kvaliteta).',15000],['poach','🎭 Preotmi glavnog glumca','Uništi im produkciju (−20 kvaliteta), a ti dobiješ zvijezdu za svoj sljedeći original.',40000]];
+  return{sub:'„Ja samo popravljam printere. Zvanično.”',html:`
+   <div class="note">Žarko radi „noćne smjene”. Ako te uhvate: kazna u visini cijene, −10 ugleda i konkurencija postaje osvetoljubiva. Danas iskorišteno: ${S.sabToday}/2.</div>
+   ${S.rivals.map(r=>`<h3>${r.e} Meta: ${r.name} <span class="pill">šansa da te uhvate ${Math.round((0.2+0.1*r.sec)*100)}%</span></h3><div class="grid">${opts.map(([k,n,d,c])=>`<div class="card"><div class="t">${n}</div><div class="m">${d}</div><button class="btn p" onclick="A.sab(${r.id},'${k}',${c})" ${S.sabToday>=2?'disabled':''}>${eur(c)}</button></div>`).join('')}</div>`).join('')}
+   <h3>🤖 Bot farma (za tebe)</h3><div class="card" style="max-width:360px"><div class="m">10.000 lažnih naloga hvali tvoj naslov iz marketinga (${S.mkSel?esc((S.catalog.find(i=>i.id===S.mkSel)||{}).title||'—'):'odaberi naslov u marketingu'}). +60% hajp, 20% rizik.</div><button class="btn" onclick="A.sab(-1,'bots',10000)" ${S.sabToday>=2?'disabled':''}>10.000 €</button></div>`};
+ },
+ rival0(){return rivalView(0)},rival1(){return rivalView(1)},
+ servers(){
+  const load=S.subs/S.capacity;
+  return{sub:'„Oblak je samo tuđi kompjuter. Ovo je naš.”',html:`
+   <h3>Kapacitet</h3>
+   <div class="bar"><i style="width:${Math.min(100,load*100)}%;background:${load>0.85?'#e2463b':'#7be0a7'}"></i></div>
+   <p>${fmt(S.subs)} / ${fmt(S.capacity)} gledalaca. ${load>0.75?'<b class="dn">Premijere opterećuju servere za 35% – opasno!</b>':'Za sada stabilno.'}</p>
+   <div class="row"><button class="btn" onclick="A.cap(25000,30000)">+25.000 · 30.000 €</button><button class="btn" onclick="A.cap(100000,100000)">+100.000 · 100.000 €</button></div>
+   <p class="m">Održavanje: 12 € dnevno na svakih 1.000 mjesta.</p>
+   <h3>Sajber obezbjeđenje: nivo ${S.security}/3</h3>
+   <p class="m">Smanjuje šansu da konkurentski hakeri i „kritičari” uspiju.</p>
+   ${S.security<3?`<button class="btn p" onclick="A.sec()">Nadogradi · ${eur([40000,90000,160000][S.security])}</button>`:'<b>Maksimalno. Čak ni ti ne možeš da se uloguješ.</b>'}`};
+ },
+ cancel(){
+  const pend=S.pendingRenew.map(p=>S.catalog.find(i=>i.id===p.id)).filter(Boolean);
+  return{sub:'„Prva sezona je bila hit? Savršeno vrijeme za otkazivanje.”',html:`
+   ${pend.length?pend.map(i=>{const hit=(i.peak||0)>1.1,c=Math.round((i.cost||100000)*0.7/1000)*1000;return `<div class="card" style="margin-bottom:10px"><div class="t">${esc(i.title)} – sezona ${i.season||1}</div><div class="m">${gname(i.genre)} · kvalitet ${i.q} · vrhunac privlačnosti ${(i.peak||0).toFixed(2)}</div><div class="note">Algoritam kaže: ${hit?'„Gledanost odlična. Preporuka: otkazati, da ostane misterija.”':'„Gledanost slaba. Preporuka: otkazati i napraviti rimejk za 2 godine.”'}</div><div class="row"><button class="btn g" onclick="A.renew(${i.id},${c})">Obnovi sezonu · ${eur(c)}</button><button class="btn p" onclick="A.cancel(${i.id})">Otkaži ✂️</button></div><div class="m">${hit?'Otkazivanje hita naljutiće fanove (−ugled).':'Ovo niko neće ni primijetiti.'} Odluka automatski pada za ${7-(S.day-S.pendingRenew.find(p=>p.id===i.id).since)} d.</div></div>`}).join(''):'<div class="vport">✂️</div><p style="text-align:center">Algoritam trenutno nema koga da otkaže. Zasad.<br><span class="m">Ovdje stižu tvoje serije kada im se završi sezona.</span></p>'}`};
+ },
+ canteen(){
+  return{sub:'„Najbolje informacije u zgradi su uz loš espresso.”',html:`
+   <div class="row"><div style="font-size:64px">☕</div><div><b>Kuvarica Rada:</b> „Šta će biti, sine? Kafa i trač, ili samo kafa?”</div></div>
+   <div class="grid" style="margin-top:10px">
+    <div class="card"><div class="t">Kafa + trač</div><div class="m">Saznaj sljedeći trend, šta Valentina voli ili šta snima konkurencija. Danas: ${S.coffees}/2.</div><button class="btn p" onclick="A.coffee()" ${S.coffees>=2?'disabled':''}>50 €</button></div>
+    <div class="card"><div class="t">Ručak sa kritičarem</div><div class="m">On jede, ti plaćaš, on piše lijepo o tvom naslovu na #1 preporuci.</div><button class="btn" onclick="A.lunch()">5.000 €</button></div>
+   </div>
+   <h3>Zapisani tračevi</h3>
+   <ul class="rep">${Object.values(S.known).slice(-8).reverse().map(t=>`<li>${t}</li>`).join('')||'<li class="m">Još ništa.</li>'}</ul>`};
+ },
+ gifts(){
+  return{sub:'„Kupite poklon. Kupite naklonost. Isto je.”',html:`
+   <div class="note">Pokloni idu u tvoj džep – predaj ih Valentini u njenom penthausu (5. sprat). Ne voli svaka ista stvar, a isti poklon dvaput zaredom joj brzo dosadi.</div>
+   <div class="grid" style="margin-top:10px">${GIFTS.map(g=>`<div class="card"><div style="font-size:40px">${g.e}</div><div class="t">${g.n}</div><div class="m">U džepu: ${S.inv[g.id]||0}</div><button class="btn p" onclick="A.buyGift('${g.id}')">${eur(g.p)}</button></div>`).join('')}</div>`};
+ },
+ investor(){
+  const a=S.aff,mood=a>=80?'„Ti si jedini direktor koji me razumije.” 😍':a>=55?'„Imaš potencijal. I lijepu kravatu.” 🙂':a>=30?'„Vidjećemo. Moj advokat te prati.” 😐':'„Ko te je pustio unutra?” 😒';
+  const inv=GIFTS.filter(g=>S.inv[g.id]);
+  return{sub:'„Novac ne kupuje sreću. Ali kupuje drugu sezonu.”',html:`
+   <div class="row" style="align-items:flex-start"><div class="vport">👩‍💼</div><div style="flex:1;min-width:220px">
+    <b>Valentina Kesić</b>, glavna investitorka<br><i>${mood}</i>
+    <div class="bar" style="margin:8px 0"><i style="width:${a}%;background:linear-gradient(90deg,#ff4f9a,#ffb3d1)"></i></div>
+    <div class="m">Naklonost ${Math.round(a)}/100 · opada pola poena dnevno</div>
+    ${S.whim?`<div class="note" style="margin-top:6px">💭 <b>Njen hir:</b> ${S.whim.text} · rok: dan ${S.whim.deadline}</div>`:''}
+   </div></div>
+   <h3>Pokloni iz džepa</h3>
+   ${inv.length?`<div class="row">${inv.map(g=>`<button class="btn" onclick="A.give('${g.id}')">${g.e} ${g.n} ×${S.inv[g.id]}</button>`).join('')}</div>`:'<p class="m">Prazan džep. Poklon šop je u lobiju.</p>'}
+   <h3>Razgovor</h3>
+   <div class="row"><button class="btn d" onclick="A.chat()" ${S.chatted?'disabled':''}>Ćaskaj (+1, jednom dnevno)</button>
+   <button class="btn p" onclick="A.inject()" ${S.injectCD>0?'disabled':''}>Zatraži investiciju ${S.injectCD>0?'(za '+S.injectCD+' d.)':'≈ '+eur(Math.round(a*1500/1000)*1000)}</button></div>
+   <p class="m">Investicija troši naklonost (−20). Ako zapadneš ispod −150.000 €, Valentina te može spasiti bankrota – ali samo ako te dovoljno voli (50+).</p>`};
+ },
+ reception(){
+  return{sub:'„Dobrodošli. Lift radi. Uglavnom.”',html:`
+   <h3>Kako se igra</h3>
+   <ul class="rep">
+    <li><b>Berza (3)</b>: kupuj licence. <b>Studio (4)</b>: snimaj originale. <b>Kancelarija (5)</b>: postavi 3 preporuke, cijenu i izbaci gotove produkcije (bindž ili epizoda po epizoda).</li>
+    <li>Pretplatnici dolaze zbog <b>kvaliteta × svježine × trenda × hajpa</b> tvojih preporuka. Trendovi se mijenjaju svakog ponedjeljka.</li>
+    <li><b>Marketing (2)</b> diže hajp, <b>Žarko (2)</b> sabotira konkurenciju, <b>Serveri (6)</b> moraju izdržati premijere.</li>
+    <li><b>Krov (6)</b>: kad sezona završi, odluči – obnoviti ili otkazati. <b>Kantina (4)</b>: tračevi.</li>
+    <li><b>Valentina (5)</b>: poklone kupuješ u lobiju. Ispunjavaj njene hirove – spasiće te kad zagusti.</li>
+    <li>Cilj: <b>600.000 pretplatnika i prvo mjesto</b>. Gubiš ako dug pređe 150.000 € bez spasa.</li></ul>
+   <h3>Oglasna tabla</h3>
+   <ul class="rep">${S.news.slice(0,15).map(n=>`<li><span class="pill">Dan ${n.d}</span> ${n.t}</li>`).join('')}</ul>
+   <div class="row"><button class="btn d" onclick="A.restart()">Nova igra (briše trenutnu)</button></div>`};
+ }
+};
+function rivalView(k){
+ const r=S.rivals[k],top=[...r.catalog].sort((a,b)=>appeal(b,S.trends)-appeal(a,S.trends)).slice(0,3);
+ const taunts=k===0?['Rex: „Mi ne pravimo serije. Mi pravimo sadržaj.”','Rex: „Tvoj algoritam je kalkulator sa nadom.”','Rex: „Kupiću ti zgradu. Pa ću je otkazati.”']:['Klara: „Naš bezdan sadržaja nema dna.”','Klara: „Svaki dan po jedan rijaliti. Nekad dva.”','Klara: „Ti si slatki mali startap, zar ne?”'];
+ return{sub:pick(taunts),html:`
+  <div class="row"><span class="pill">👥 ${fmt(r.subs)} pretplatnika</span><span class="pill">⭐ ugled ${Math.round(r.rep)}</span><span class="pill">🛡️ obezbjeđenje ${r.sec}</span><span class="pill">📚 ${r.catalog.length} naslova</span>${r.angry?'<span class="pill dn">😠 ljuti na tebe</span>':''}</div>
+  <h3>Njihove preporuke</h3><div class="grid">${top.map(i=>itemCard(i)).join('')}</div>
+  <h3>Šta snimaju?</h3><p>${r.prod?`Sekretarica je „slučajno” ostavila scenario na stolu: nešto u žanru <b>${gname(r.prod.genre)}</b>, premijera za oko ${r.prod.days} d.`:'Trenutno ništa. Direktor je na jahti.'}</p>
+  <p class="m">Direktor: ${r.boss}. Sabotaža se naručuje kod Žarka (2. sprat).</p>`};
+}
+const STEPS=['Koncept','Ekipa','Lokacija','Scene','Rekviziti','Muzika i post','Pregled'];
+const CREW=[1500,4000,9000];
+const fv=(m,g)=>m[g]!==undefined?m[g]:(m.all!==undefined?m.all:0);
+const sv=(s,g)=>s.f[g]!==undefined?s.f[g]:-1;
+const byId=(arr,id)=>arr.find(x=>x.id===id);
+function propVal(p,g){let v=p.f[g]!==undefined?p.f[g]:-1;if(p.k)v+=['comedy','reality'].includes(g)?1:-1;return v}
+const fitPill=(v,big)=>{const t=big?[8,3,-1]:[2,1,0],[l,c]=v>=t[0]?['Odlično','up']:v>=t[1]?['Dobro','up']:v>=t[2]?['Neutralno','']:['Loše','dn'];return `<span class="pill ${c}">${l}</span>`};
+function sfFix(){
+ if(!sf)sf={step:0,g:'cook',fmt:'film',eps:8,lvl:1,d:S.dirPool[0],w:S.wrPool[0],a:S.actPool[S.actPool.length-1],loc:'kitchen',scenes:Array(5).fill(null),props:[],music:'harm',vfx:'none',edit:'classic'};
+ if(!S.dirPool.includes(sf.d))sf.d=S.dirPool[0];if(!S.wrPool.includes(sf.w))sf.w=S.wrPool[0];if(!S.actPool.includes(sf.a))sf.a=S.actPool[S.actPool.length-1];
+ const n=sf.fmt==='film'?5:6;if(sf.scenes.length!==n){sf.scenes=sf.scenes.slice(0,n);while(sf.scenes.length<n)sf.scenes.push(null)}
+}
+function studioCalc(){
+ const g=sf.g,ser=sf.fmt==='serija',d=DIRECTORS[sf.d],w=WRITERS[sf.w],a=ACTORS[sf.a],loc=byId(LOCS,sf.loc),mu=byId(MUSIC,sf.music),vx=byId(VFX,sf.vfx),ed=byId(EDIT,sf.edit);
+ const sc=sf.scenes.map(id=>id&&byId(SCENES,id)),fl=sc.filter(Boolean),n=sc.length,empty=n-fl.length;
+ const avg=(fl.reduce((s,x)=>s+sv(x,g),0)-2*empty)/n,uniq=new Set(fl.map(x=>x.id)).size;
+ const cSc=clamp(0.6*(avg+3)/6+0.25*uniq/n+(sc[0]&&sc[0].slot==='hook'?0.1:0)+(sc[n-1]&&sc[n-1].slot==='climax'?0.12:0)-0.05,0,1);
+ const cPr=clamp(0.35+sf.props.reduce((s,id)=>s+propVal(byId(PROPS,id),g),0)*0.1,0,1);
+ const cAct=clamp(a.s/100+(a.g.includes(g)?0.12:a.g.length?-0.08:0)-(a.mono&&!sf.scenes.includes('mono')?0.15:0),0,1);
+ const comps=[['Režija',clamp(d.s/100+(d.g===g?0.12:0),0,1),14],['Scenario',w.s/100,12],['Gluma',cAct,12],['Scene i ritam',cSc,16],['Scenografija',clamp((fv(loc.f,g)+8)/22,0,1),8],['Rekviziti',cPr,6],['Muzika',clamp((fv(mu.f,g)+8)/22,0,1),8],['Efekti i montaža',clamp((fv(vx.f,g)+fv(ed.f,g)+12)/30,0,1),8],['Produkcija',[0.35,0.65,1][sf.lvl],10]];
+ const q=4+comps.reduce((s,[,c,wt])=>s+c*wt,0)+(S.starToken?8:0)+(['cook','reality'].includes(g)?3:0);
+ const combo=COMBOS.find(c=>c.g===g&&Object.entries(c.need).every(([k,v])=>k==='scene'?sf.scenes.includes(v):k==='prop'?sf.props.includes(v):sf[k]===v))||null;
+ const days=Math.round([5,7,9][sf.lvl]+(ser?sf.eps*0.6:0)+fl.length*0.3),sm=ser?sf.eps/4:1;
+ const cost=d.fee+w.fee+a.fee*(ser?1.5:1)+loc.cost*(ser?1.5:1)+fl.reduce((s,x)=>s+x.cost,0)*sm+sf.props.reduce((s,id)=>s+byId(PROPS,id).cost,0)+mu.cost+vx.cost*(ser?1.3:1)+CREW[sf.lvl]*days;
+ return{cost:Math.round(cost/500)*500,days,comps,q,combo,hype:a.star*0.6+(mu.hype||0),empty};
+}
+function drawChart(){
+ const c=$('#chart');if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height,hs=S.history;
+ g.clearRect(0,0,w,h);const mx=Math.max(10000,...hs.map(x=>Math.max(x.p,x.a,x.b)))*1.1;
+ g.strokeStyle='#eee';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,h*i/4);g.lineTo(w,h*i/4);g.stroke()}
+ [['p','#2c6fd1'],['a','#e2463b'],['b','#2fae6a']].forEach(([k,col])=>{g.strokeStyle=col;g.lineWidth=3;g.beginPath();hs.forEach((x,i)=>{const X=hs.length<2?w/2:i/(hs.length-1)*(w-10)+5,Y=h-6-x[k]/mx*(h-12);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke()});
+ g.fillStyle='#888';g.font='12px Nunito';g.fillText(fmt(mx),6,14);
+}
+
+/* ---------------- ACTIONS ---------------- */
+const A=window.A={
+ feature(k,id){if(id)S.featured=S.featured.map(x=>x===id?null:x);S.featured[k]=id;refresh()},
+ price(p){S.price=p;spend(10);refresh()},
+ release(id,mode){const it=S.catalog.find(i=>i.id===id);if(!it)return;it.status='live';S.premiereToday=true;
+  if(mode==='film'){it.hype+=0.5}else if(mode==='binge'){it.bingeT=3;it.hype+=0.4;it.renewDay=S.day+5}else{it.airLeft=it.eps;it.airNext=0}
+  const e=S.featured.indexOf(null);if(e>=0)S.featured[e]=id;
+  addNews(`🎉 ${S.name} premijera: „${it.title}” ${mode==='binge'?'(sve epizode odjednom!)':mode==='weekly'?'(epizoda po epizoda)':''}`);spend(30);toast('Premijera! Pazi na servere večeras.');refresh()},
+ buy(id){const o=S.offers.find(x=>x.id===id);if(!o||!pay(o.price))return;S.offers=S.offers.filter(x=>x!==o);
+  const it=mkItem({title:o.title,genre:o.genre,type:o.type,eps:o.eps,q:o.q,expires:S.day+o.dur,price:o.price});S.catalog.push(it);
+  const e=S.featured.indexOf(null);if(e>=0)S.featured[e]=it.id;spend(20);toast(`Kupljeno: „${o.title}”`);refresh()},
+ extend(id,c){const it=S.catalog.find(i=>i.id===id);if(!it||!pay(c))return;it.expires+=30;spend(15);refresh()},
+ step(i){sfFix();sf.step=clamp(i,0,6);refresh();$('#mb').scrollTop=0},
+ sfs(k,v){sfFix();sf[k]=v;refresh()},
+ fmt(f,e){sfFix();sf.fmt=f;if(f==='serija')sf.eps=e;sfFix();refresh()},
+ addscene(id){sfFix();const i=sf.scenes.indexOf(null);if(i<0){toast('Scenario je pun. Klikni scenu da je ukloniš.');return}sf.scenes[i]=id;refresh()},
+ unscene(i){sf.scenes[i]=null;refresh()},
+ mvscene(i,d){const j=i+d;if(j<0||j>=sf.scenes.length)return;[sf.scenes[i],sf.scenes[j]]=[sf.scenes[j],sf.scenes[i]];refresh()},
+ prop(id){sfFix();if(sf.props.includes(id))sf.props=sf.props.filter(x=>x!==id);else if(sf.props.length<3)sf.props.push(id);else toast('Najviše 3 rekvizita. Kamion je mali.');refresh()},
+ produce(){sfFix();const c=studioCalc();if(c.empty){toast('Popuni sve scene u scenariju!');sf.step=3;refresh();return}if(!pay(c.cost))return;
+  let q=c.q+rnd(-6,6),hype=c.hype;if(S.starToken)S.starToken--;
+  const d=DIRECTORS[sf.d],t=genTitle(sf.g);
+  if(c.combo){q+=c.combo.b;hype+=c.combo.hype;const nw=!S.combos[c.combo.id];S.combos[c.combo.id]=true;addNews(`✨ Na setu „${t}” rađa se ${c.combo.n}! Ekipa tvrdi: „Ovo je to.”`);toast(`✨ ${nw?'Otkrivena tajna kombinacija':'Kombinacija'}: ${c.combo.n}! +${c.combo.b} kvaliteta`)}
+  else toast(`🎬 Klapa! Snimanje „${t}” je počelo.`);
+  S.productions.push({id:uid++,title:t,genre:sf.g,type:sf.fmt,eps:sf.fmt==='film'?1:sf.eps,q:Math.round(clamp(q,5,100)),daysLeft:c.days,total:c.days,cost:c.cost,dir:d.n,actor:ACTORS[sf.a].n,season:1,hype,dil:ri(1,2),dilemma:null,combo:c.combo?c.combo.n:null});
+  if(S.whim&&S.whim.type==='original'&&S.whim.g===sf.g)whimDone();
+  addNews(`🎬 Počelo snimanje: „${t}”. ${d.n}: „${d.q}”`);sf.step=0;sf.scenes=sf.scenes.map(()=>null);sf.props=[];spend(60);refresh()},
+ dil(pid,ch){const p=S.productions.find(x=>x.id===pid);if(!p||!p.dilemma)return;const d=DILEMMAS[p.dilemma.i];const msg=(ch?d.b:d.a)[1](p);p.q=clamp(Math.round(p.q),5,100);p.dilemma=null;toast(msg);spend(15);refresh()},
+ mk(kind){const it=S.catalog.find(i=>i.id===S.mkSel);if(!it)return;
+  if(kind==='trailer'){if(!pay(8000))return;it.hype+=0.3;toast('Trejler objavljen. „Ove jeseni…”')}
+  if(kind==='infl'){if(!pay(25000))return;it.hype+=0.8;if(Math.random()<0.15){S.rep-=5;addNews(`😬 Skandal: influenser reklamirao „${it.title}” a da nije znao šta je to.`);toast('Skandal sa influenserom! −5 ugleda')}else toast('Influenseri plaču na kameri. Savršeno.')}
+  if(kind==='contro'){if(!pay(12000))return;if(Math.random()<0.4){it.hype+=0.3;S.rep-=12;addNews(`🙈 Otkriveno: kontroverzu oko „${it.title}” izmislio je sam ${S.name}.`);toast('Obilo se o glavu! −12 ugleda')}else{it.hype+=1.2;S.rep-=2;addNews(`🔥 Nacija podijeljena oko „${it.title}”. Svi gledaju da vide zašto.`);toast('Kontroverza radi! Svi pričaju o tome.')}}
+  spend(30);refresh()},
+ sab(rid,kind,cost){
+  if(S.sabToday>=2)return;
+  if(kind==='bots'){const it=S.catalog.find(i=>i.id===S.mkSel);if(!it){toast('Prvo odaberi naslov u marketingu.');return}if(!pay(cost))return;S.sabToday++;spend(60);
+   if(Math.random()<0.2){S.rep-=8;addNews(`🤖 Razotkrivena bot farma koja hvali „${it.title}”.`);toast('Uhvaćeni botovi! −8 ugleda')}else{it.hype+=0.6;toast('Botovi oduševljeno komentarišu.')}refresh();return}
+  const r=S.rivals[rid];
+  if(kind==='poach'&&!r.prod){toast(`Žarko: „Šefe, ${r.name} trenutno ništa ne snima.”`);return}
+  if(!pay(cost))return;S.sabToday++;spend(60);
+  if(Math.random()<0.2+0.1*r.sec){S.money-=cost;S.rep-=10;r.angry+=2;addNews(`🚨 SKANDAL: ${S.name} uhvaćen u sabotaži konkurenta ${r.name}!`);toast('Uhvaćen si! Kazna i −10 ugleda.');refresh();return}
+  r.angry+=Math.random()<0.4?1:0;
+  if(kind==='ddos'){const fresh=r.catalog.some(i=>i.bingeT>0);r.subs=Math.round(r.subs*(fresh?0.9:0.95));r.rep-=3;r.hacked=true;addNews(`💥 ${r.name} pao usred večeri. „Tehnički problemi”, kažu.`);toast(`${r.name} je offline!`)}
+  if(kind==='critics'){const it=[...r.catalog].sort((a,b)=>b.q-a.q)[0];if(it){it.q=Math.max(5,it.q-15);addNews(`📝 Kritičari složni: „${it.title}” (${r.name}) je „uvreda za oči”.`);toast(`Kritičari su rasturili „${it.title}”.`)}}
+  if(kind==='poach'){r.prod.q-=20;S.starToken++;addNews(`🎭 Šok transfer: glavna zvijezda napustila produkciju ${r.name}!`);toast('Zvijezda je tvoja! +12 kvaliteta na sljedećem originalu.')}
+  refresh()},
+ cap(n,c){if(!pay(c))return;S.capacity+=n;spend(30);refresh()},
+ sec(){const c=[40000,90000,160000][S.security];if(!pay(c))return;S.security++;spend(30);refresh()},
+ renew(id,c){const it=S.catalog.find(i=>i.id===id);if(!it||!pay(c))return;S.pendingRenew=S.pendingRenew.filter(p=>p.id!==id);
+  const s=(it.season||1)+1,hit=(it.peak||0)>1.1,base=it.title.replace(/ S\d+$/,'');
+  const days=Math.round(5+it.eps*0.5);
+  S.productions.push({id:uid++,hype:0.3,dil:1,dilemma:null,title:base+' S'+s,genre:it.genre,type:'serija',eps:it.eps,q:Math.round(clamp(it.q+(hit?ri(0,8):ri(-12,2)),5,100)),daysLeft:days,total:days,cost:c,dir:'stara ekipa',season:s});
+  addNews(`📣 ${S.name} obnovio „${base}” za sezonu ${s}! Fanovi u šoku – niko nikad ne obnavlja.`);spend(20);refresh()},
+ cancel(id){const it=S.catalog.find(i=>i.id===id);S.pendingRenew=S.pendingRenew.filter(p=>p.id!==id);if(!it)return;
+  if((it.peak||0)>1.1){S.rep-=6;addNews(`😡 Fanovi „${it.title}” pokrenuli peticiju od 2 miliona potpisa. Algoritam je nije pročitao.`);toast('Fanovi bijesni! −6 ugleda')}
+  else{addNews(`✂️ ${S.name} otkazao „${it.title}”. Niko nije primijetio, uključujući glumce.`);toast('Otkazano. Tišina.')}
+  spend(10);refresh()},
+ coffee(){if(S.coffees>=2||!pay(50))return;S.coffees++;spend(20);
+  const opts=[];
+  const nt=GENRES.map(g=>g.id).sort((a,b)=>S.nextTrends[b]-S.nextTrends[a]);
+  opts.push(['t'+S.day,`Rada: „Čujem da će od ponedjeljka svi gledati <b>${gname(nt[0])}</b>, a <b>${gname(nt[8])}</b> pada.”`]);
+  S.likes.forEach(l=>opts.push(['l'+l,`Rada: „Valentina je luda za ovim: <b>${GFT[l].e} ${GFT[l].n}</b>.”`]));
+  S.dislikes.forEach(l=>opts.push(['d'+l,`Rada: „Valentina mrzi <b>${GFT[l].e} ${GFT[l].n}</b>. Ne pitaj zašto.”`]));
+  S.rivals.forEach(r=>{if(r.prod)opts.push(['r'+r.id+r.prod.title,`Rada: „${r.name} snima <b>${gname(r.prod.genre)}</b>, kvalitet navodno ${r.prod.q>75?'odličan':r.prod.q>55?'srednji':'očajan'}, izlazi za ~${r.prod.days} dana.”`])});
+  const NAMES={loc:LOCS,music:MUSIC,scene:SCENES,prop:PROPS,vfx:VFX,edit:EDIT};
+  COMBOS.filter(c=>!S.combos[c.id]).forEach(c=>{const [k,v]=pick(Object.entries(c.need)),it=byId(NAMES[k],v);opts.push(['c'+c.id+k,`Rada: „Jedan stari snimatelj kaže da ${GM[c.g].n.toLowerCase()} radi čuda uz <b>${it.e} ${it.n}</b>. Treba još dvije stvari, ali nije htio reći koje.”`])});
+  const fresh=opts.filter(o=>!S.known[o[0]]),o=pick(fresh.length?fresh:opts);S.known[o[0]]=o[1];toast('Novi trač zapisan!');refresh()},
+ lunch(){const it=S.catalog.find(i=>i.id===S.featured[0]);if(!it){toast('Nemaš naslov na #1 preporuci.');return}if(!pay(5000))return;it.hype+=0.35;spend(90);toast(`Kritičar: „${it.title} je osvježenje sezone!”`);refresh()},
+ buyGift(id){const g=GFT[id];if(!pay(g.p))return;S.inv[id]=(S.inv[id]||0)+1;spend(10);refresh()},
+ give(id){if(!S.inv[id])return;S.inv[id]--;const g=GFT[id];let a=g.a;
+  if(S.likes.includes(id)){a=Math.round(a*1.8);toast(`Valentina: „Kako si znao?!” 😍 +${a}`)}
+  else if(S.dislikes.includes(id)){a=-5;toast('Valentina: „…Ovo? Stvarno?” 😒 −5')}
+  else toast(`Valentina se smiješi. +${a}`);
+  if(a>0&&S.giftLog[id]&&S.day-S.giftLog[id]<3){a=Math.round(a/2);toast('„Opet isto?” Upola manje oduševljenja.')}
+  S.giftLog[id]=S.day;S.aff=clamp(S.aff+a,0,100);
+  if(S.whim&&S.whim.type==='gift'&&S.whim.gift===id)whimDone();spend(15);refresh()},
+ chat(){if(S.chatted)return;S.chatted=true;S.aff=clamp(S.aff+1,0,100);spend(20);
+  toast(pick(['„Jesi li gledao novi dokumentarac o kriptu? Ja sam ga finansirala.”','„Moj horoskop kaže da investiram u rijalitije.”','„Volim muškarce koji imaju plan. I servere.”','„Rex mi je poslao cvijeće. Kičasto.”']));refresh()},
+ inject(){if(S.injectCD>0)return;spend(30);
+  if(S.aff<30){S.aff=clamp(S.aff-3,0,100);toast('Valentina: „Novac? Za tebe? Ha!” (−3)');refresh();return}
+  const m=Math.round(S.aff*1500/1000)*1000;S.money+=m;S.aff-=20;S.injectCD=7;addNews(`💎 Valentina uložila ${eur(m)} u ${S.name}.`);toast(`+${eur(m)}! „Ne razočaraj me.”`);refresh()},
+ restart(){showIntro(true)}
+};
+
+/* ---------------- REPORT / INTRO / END ---------------- */
+function showReport(L,s0,m0){
+ if(S.over){modal('end','#9b2c2c','💸','Bankrot!','Tvoj servis je otkazan nakon prve sezone. Ironično.',`<p>Dug je prešao 150.000 €, a Valentina se nije javila na telefon.</p><p>Preživio si <b>${S.day-1}</b> dana, sa najviše <b>${fmt(Math.max(...S.history.map(h=>h.p)))}</b> pretplatnika.</p><button class="btn p" id="again">Nova igra</button>`);$('#again').onclick=()=>showIntro(true);return}
+ const ds=S.subs-s0,dm=S.money-m0;
+ const win=!S.won&&S.subs>=600000&&S.rivals.every(r=>S.subs>r.subs);
+ if(win)S.won=true;
+ modal('report','#3d5a98','🌅',`Jutarnji izvještaj · Dan ${S.day}`,`${DAYS[(S.day-1)%7]} · kafa je hladna, brojke su tople`,`
+  ${win?'<div class="note" style="background:#fff2b3;border-color:#c9a227"><b>🏆 POBJEDA!</b> Postao si najveći striming servis sa preko 600.000 pretplatnika. Možeš nastaviti da igraš.</div>':''}
+  <div class="row"><span class="pill">👥 ${fmt(S.subs)} <span class="${ds>=0?'up':'dn'}">(${ds>=0?'+':''}${fmt(ds)})</span></span><span class="pill">💶 ${eur(S.money)} <span class="${dm>=0?'up':'dn'}">(${dm>=0?'+':''}${fmt(dm)})</span></span><span class="pill">⭐ ugled ${Math.round(S.rep)}</span><span class="pill">💗 ${Math.round(S.aff)}</span></div>
+  <ul class="rep">${L.map(l=>`<li>${l}</li>`).join('')}</ul>
+  <button class="btn p" id="nd">Na posao! ☕</button>`);
+ $('#nd').onclick=closeModal;
+}
+function showIntro(fresh){
+ const has=!fresh&&load();
+ modal('intro','linear-gradient(90deg,#ff4f9a,#7b3fe4)','📺','StreamWars Tycoon','Moderni rimejk Mad TV-a: ratovi striming servisa u jednoj zgradi',`
+  <p>Upravo si postao direktor malog, tek osnovanog striming servisa u ogromnoj poslovnoj zgradi. Kupuj licence, snimaj originale, igraj se algoritmom, sabotiraj <b>Streamzillu</b> i <b>WatchHole+</b> – i ne zaboravi Valentinu, investitorku čija naklonost te može spasiti bankrota.</p>
+  <div class="row"><label for="nm"><b>Ime servisa:</b></label><input id="nm" value="KućniBioskop+" maxlength="18" style="font:inherit;font-size:16px;border:3px solid #000;border-radius:10px;padding:7px;min-height:42px"></div>
+  <div class="row" style="margin-top:12px"><button class="btn p" id="ng">Nova igra</button>${has?`<button class="btn g" id="cg">Nastavi: ${esc(S.name)} (dan ${S.day})</button>`:''}</div>
+  <p class="m">Igra se automatski čuva na kraju svakog dana u ovom pregledaču.</p>`);
+ $('#ng').onclick=()=>{newGame(($('#nm').value||'KućniBioskop+').trim().slice(0,18));P.floor=0;P.x=130;P.tgt=null;P.state='idle';lift.pos=0;closeModal();openRoom('reception')};
+ const c=$('#cg');if(c)c.onclick=()=>{updTicker();closeModal()};
+}
+showIntro(false);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
