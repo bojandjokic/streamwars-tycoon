@@ -135,6 +135,8 @@ select:disabled,input:disabled{color:#5a4d6e;background-color:#ece8f2}
     <button class="hb" data-sp="1">▶</button><button class="hb" data-sp="2">▶▶</button><button class="hb" data-sp="4">▶▶▶</button>
     <button class="hb" id="bMus" title="Muzika">🎵</button><button class="hb" id="bSfx" title="Zvučni efekti">🔊</button>
     <button class="hb" id="bBig" title="Aa" aria-label="Text size">Aa</button><button class="hb" id="bTV">📺 TV</button>
+    <button class="hb" id="bExportGame" title="Sačuvaj igru kao fajl">💾 <span>Sačuvaj</span></button>
+    <button class="hb" id="bImportGame" title="Učitaj igru iz fajla">📂 <span>Učitaj</span></button>
     <button class="hb" id="bEnd">Završi dan</button>
   </div>
   <div id="goal"><div class="gb"><i id="gSubs"></i><span id="gSubsT"></span></div><div class="gb dg"><i id="gDebt"></i><span id="gDebtT"></span></div><div class="gb sg"><i id="gSea"></i><span id="gSeaT"></span></div></div>
@@ -142,6 +144,7 @@ select:disabled,input:disabled{color:#5a4d6e;background-color:#ece8f2}
   <div id="ticker"><div id="tickerInner">Dobrodošli u Stream Tower…</div></div>
   <div id="hint">Klikni na vrata da odeš do prostorije (lift te vozi između spratova). Sat se zaustavlja dok si u prostoriji, ali svaka akcija troši vrijeme. Dan se završava u 20:00.</div>
 </div>
+<input type="file" id="gameFile" accept=".json,application/json" hidden>
 <div id="toast" class="hidden"></div>
 <div id="tvScene" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tvSceneTitle">
  <div class="tv-scene-shot">
@@ -483,7 +486,19 @@ function rollPools(){const sh=n=>[...Array(n).keys()].sort(()=>Math.random()-0.5
 function addNews(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,40);updTicker()}
 function updTicker(){const items=S.news.slice(0,6).map(n=>n.t).concat([pick(FILLER),pick(FILLER)]);$('#tickerInner').textContent=items.join('   ✦   ')}
 function save(){try{localStorage.setItem('swt_save',JSON.stringify({S,uid}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('swt_save'));if(d&&d.S){S=d.S;uid=d.uid;S.combos=S.combos||{};if(!S.actPool||!S.actPool.length)rollPools();S.productions.forEach(p=>{if(!p.id)p.id=uid++;if(p.dil===undefined)p.dil=1});sf=null;return true}}catch(e){}return false}
+function restoreGameState(d){
+ S=d.S;uid=d.uid;S.combos=S.combos||{};
+ if(!S.actPool||!S.actPool.length)rollPools();
+ S.productions.forEach(p=>{if(!p.id)p.id=uid++;if(p.dil===undefined)p.dil=1});
+ sf=null;
+}
+function load(){
+ try{
+  const d=JSON.parse(localStorage.getItem('swt_save'));
+  if(d?.S){restoreGameState(d);return true}
+ }catch(e){}
+ return false;
+}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.add('hidden'),2600)}
 
 function appeal(it,T){let a=(it.q/100)*it.fresh*(T[it.genre]||1)*(1+it.hype);if(it.bingeT>0)a*=2;if(it.airLeft>0)a*=1.4;return a}
@@ -1170,7 +1185,87 @@ function hudExtra(){if(!S)return;
  if(S.day<=3&&!S.over){if(!live().length)g=tvText('➡ Prvi korak: idi na Berzu (3. sprat) i kupi licencu.','➡ First step: go to the Exchange (3rd floor) and buy a licence.');else if(!ft)g=tvText('➡ Sad idi u Kancelariju (5. sprat) i postavi preporuke.','➡ Now go to your Office (5th floor) and set your recommendations.')}
  const k=g+'|'+LANG;if(k!==_gk){_gk=k;hn.textContent=g||(LANG==='en'?tr(_h0):_h0)}}
 window.svOut=()=>{const ta=$('#svc');ta.value=btoa(unescape(encodeURIComponent(JSON.stringify({S,uid}))));ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){}toast(tvText('Kod je spreman – sačuvaj ga negdje.','Code ready – keep it somewhere safe.'))};
-window.svIn=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('#svc').value.trim()))));if(!d||!d.S)throw 0;localStorage.setItem('swt_save',JSON.stringify(d));location.reload()}catch(e){toast(tvText('Neispravan kod.','Invalid code.'))}};
+window.svIn=()=>{try{applyImportedGame(validateGameFile(decodeURIComponent(escape(atob($('#svc').value.trim())))))}catch(e){toast(tvText('Neispravan kod.','Invalid code.'))}};
+const SAVE_GAME_LIMIT=8*1024*1024;
+function gameSaveData(){
+ const floor=P.state==='inLift'?Math.round(lift.pos):P.floor;
+ return {format:'streamwars-tycoon',version:1,S,uid,position:{floor,x:P.state==='inLift'?LX:P.x}};
+}
+function validateGameFile(source){
+ const d=JSON.parse(source,(key,value)=>{
+  if(['__proto__','prototype','constructor'].includes(key))throw Error('Invalid key');
+  if(key==='id'&&!Number.isSafeInteger(value)&&!(typeof value==='string'&&/^[\p{L}\p{N}_-]+$/u.test(value)))throw Error('Invalid id');
+  if(typeof value==='string'&&/<[a-z!/?]/i.test(value)){
+   const mark=value.match(/^<span class="ad-brand"><svg class="brand-glyph" data-mark="([a-z-]+)"/)?.[1];
+   const prefix=mark?adBrand(mark):'';
+   if(!prefix||!value.startsWith(prefix)||/<[a-z!/?]/i.test(value.slice(prefix.length)))throw Error('Unexpected markup');
+   const brand=TV_DEALS.concat(TV_CAMPAIGNS,TV_PREMIUM_DEALS).find(a=>a[0]===mark);
+   return brand[1]+value.slice(prefix.length);
+  }
+  return value;
+ });
+ const state=d?.S;
+ const arrays=['catalog','productions','offers','featured','news','history','rivals','dirPool','wrPool'];
+ const numbers=['day','min','money','subs','price','rep','aff','capacity'];
+ if(!state||d.format!==undefined&&(d.format!=='streamwars-tycoon'||d.version!==1)
+ ||!Number.isSafeInteger(d.uid)||d.uid<1||!Number.isSafeInteger(state.day)||state.day<1
+ ||typeof state.name!=='string'||state.name.length>100||!state.name.trim()
+ ||!arrays.every(k=>Array.isArray(state[k]))||!numbers.every(k=>Number.isFinite(state[k]))
+ ||state.min<0||state.min>1500||state.rivals.length!==2||!state.rivals.every(r=>Array.isArray(r?.catalog))
+ ||!state.trends||!state.nextTrends
+ ||[state.catalog,state.productions,state.offers].some(list=>list.some(item=>!item||!Object.hasOwn(GM,item.genre)||typeof item.title!=='string'))
+ ||state.tv&&(!state.tv.grid||!state.tv.rights||!state.tv.news||!state.tv.deals||!Array.isArray(state.tv.last))
+ ||state.tv?.originals&&!Array.isArray(state.tv.originals))throw Error('Invalid game state');
+ return d;
+}
+function exportGameFile(){
+ if(!S||cur==='intro')return;
+ const name=S.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'streamwars-tycoon';
+ const blob=new Blob([JSON.stringify(gameSaveData(),null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ link.download=name+'-dan-'+S.day+'.json';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function applyImportedGame(d){
+ if(S&&!confirm(tvText('Učitati fajl i zamijeniti trenutni napredak?','Load this file and replace current progress?')))return false;
+ const oldState=S,oldUid=uid,oldDraft=sf;
+ try{restoreGameState(d)}catch(error){S=oldState;uid=oldUid;sf=oldDraft;throw error}
+ const position=d.position;
+ const floor=Number.isInteger(position?.floor)?clamp(position.floor,0,NF-1):0;
+ const x=Number.isFinite(position?.x)?clamp(position.x,55,W-55):130;
+ closeModal();
+ Object.assign(P,{floor,x,tgt:null,state:'idle',act:null,actT:0,idleT:0});
+ Object.assign(lift,{pos:floor,door:1,target:null});
+ tvSelected=S.day;
+ tvMonthSelection=0;
+ draggedTvSlot=null;
+ tvSceneQueue.length=0;
+ tvCloseScene();
+ updTicker();
+ save();
+ if(S.over)showReport([],S.subs,S.money);
+ toast(tvText('Učitan dan ','Loaded day ')+S.day+' · '+S.name);
+ return true;
+}
+async function importGameFile(e){
+ const input=e.currentTarget,file=input.files[0];
+ input.value='';
+ if(!file)return;
+ try{
+  if(file.size>SAVE_GAME_LIMIT)throw Error('File too large');
+  const raw=(await file.text()).replace(/^\ufeff/,'');
+  applyImportedGame(validateGameFile(raw));
+ }catch(error){toast(tvText('Fajl nije ispravno sačuvana igra StreamWars Tycoona.','This file is not a valid StreamWars Tycoon save.'))}
+}
+function openGameFilePicker(){$('#gameFile').click()}
+$('#gameFile').onchange=importGameFile;
+$('#bExportGame').onclick=exportGameFile;
+$('#bImportGame').onclick=openGameFilePicker;
 function audBtns(){$('#bMus').classList.toggle('off',!AU.music);$('#bSfx').classList.toggle('off',!AU.sound)}
 audBtns();
 $('#bMus').onclick=()=>{auInit();AU.music=!AU.music;if(AU.mus)AU.mus.gain.value=AU.music?0.16:0;auSave();audBtns()};
@@ -1359,6 +1454,7 @@ const VIEWS={
     <li>${tvText(`Cilj: <b>600.000 pretplatnika i prvo mjesto</b>. Gubiš ako dug pređe 150.000 € bez spasa.`,`Goal: <b>600,000 subscribers and first place</b>. You lose if debt exceeds 150,000 € with no bailout.`)}</li></ul>
    <h3>${tvText(`Oglasna tabla`,`Bulletin board`)}</h3>
    <ul class="rep">${S.news.slice(0,15).map(n=>`<li><span class="pill">${tvText(`Dan`,`Day`)} ${n.d}</span> ${n.t}</li>`).join('')}</ul>
+   <div class="row"><button class="btn d" onclick="exportGameFile()">${tvText('Sačuvaj igru kao fajl','Save game to file')}</button><button class="btn d" onclick="openGameFilePicker()">${tvText('Učitaj igru iz fajla','Load game from file')}</button></div>
    <details style="margin-top:10px"><summary><b>${tvText(`Kod igre (sačuvaj / učitaj)`,`Game code (save / load)`)}</b></summary><textarea id="svc" rows="3" style="width:100%;margin:6px 0;font:12px monospace"></textarea><div class="row"><button class="btn" onclick="svOut()">${tvText(`Kopiraj kod`,`Copy code`)}</button><button class="btn" onclick="svIn()">${tvText(`Učitaj kod`,`Load code`)}</button></div></details>
    <div class="row"><button class="btn d" onclick="A.restart()">Nova igra (briše trenutnu)</button></div>`};
  }
@@ -1513,7 +1609,9 @@ function showIntro(fresh){
   ${companyPicker()}
   <div class="row"><label for="df"><b>${tvText('Težina:','Difficulty:')}</b></label><select id="df"><option value="0">${tvText('Lako','Easy')}</option><option value="1" selected>${tvText('Normalno','Normal')}</option><option value="2">${tvText('Teško','Hard')}</option></select></div>
   <div class="row" style="margin-top:12px"><button class="btn p" id="ng">Nova igra</button>${has?`<button class="btn g saved-company" id="cg">${brandGlyph(companyMark(S.logo).slice(2),companyMark(S.logo)[0])}<span>${tvText('Nastavi: ','Continue: ')}${esc(S.name)} (${tvText('dan','day')} ${S.day})</span></button>`:''}</div>
-  <p class="m">Igra se automatski čuva na kraju svakog dana u ovom pregledaču.</p>`);
+  <div class="row"><button class="btn d" id="importAtStart">${tvText('Učitaj igru iz fajla','Load game from file')}</button></div>
+  <p class="m">${tvText('Sačuvaj igru kao JSON fajl i učitaj je kasnije ili na drugom računaru. Automatsko čuvanje u pregledaču ostaje dostupno.','Save the game as a JSON file and load it later or on another computer. Browser autosave is still available.')}</p>`);
+ $('#importAtStart').onclick=openGameFilePicker;
  $('#ng').onclick=()=>{newGame($('#nm').value.trim().slice(0,18)||'KućniBioskop+', $('input[name="company-logo"]:checked')?.value);P.floor=0;P.x=130;P.tgt=null;P.state='idle';lift.pos=0;closeModal();openRoom('reception')};
  const c=$('#cg');if(c)c.onclick=()=>{updTicker();closeModal()};
 }
@@ -2598,7 +2696,11 @@ requestAnimationFrame(loop);
 
 /* ---------------- I18N (sr -> en) ---------------- */
 const EXACT={'TI':'YOU','emisija':'show','Odbij':'Decline','Prihvati':'Accept','Da!':'Yes!','Plati':'Pay','Pusti ga':'Let him','Nema šanse':'No way','Snalazi se':'Wing it','Odlično':'Excellent','Dobro':'Good','Neutralno':'Neutral','Loše':'Bad','Izađi':'Exit','Kupi':'Buy','Nova igra':'New game','Lobi':'Lobby','Berza':'Exchange','Uprava':'Management','Serveri':'Servers','Kurir':'Courier','Poklon šop':'Gift Shop'};
-const PH=`Logo firme|Company logo
+const PH=`Sačuvaj|Save
+Učitaj|Load
+Sačuvaj igru kao fajl|Save game to file
+Učitaj igru iz fajla|Load game from file
+Logo firme|Company logo
 Dobrodošli u Stream Tower…|Welcome to Stream Tower…
 Klikni na vrata da odeš do prostorije (lift te vozi između spratova). Sat se zaustavlja dok si u prostoriji, ali svaka akcija troši vrijeme. Dan se završava u 20:00.|Click a door to enter a room (the elevator takes you between floors). The clock stops while you are inside a room, but every action costs time. The day ends at 20:00.
 Telefon zvoni! (5. sprat)|Phone ringing! (5th floor)
