@@ -82,7 +82,10 @@ Kada sezona završi, algoritam „preporučuje” otkazivanje. Obnoviš li hit �
 
 ## 🎨 Ilustracije, animacije i zvuk
 - Svaka od 14 prostorija ima svoju SVG ilustraciju sa animiranim likom (treptanje, govor, gestikulacija) i animiranim detaljima: para iz aparata za kafu, LED lampice servera, škare koje režu, ticker berze, srca oko Valentine, telefon koji se trese kad zvoni.
-- U zgradi likovi trepću, dišu i povremeno nešto kažu; tu su i domar Pero sa mopom i kurir sa paketom.
+- Likovi u zgradi imaju zglobove (koljena, laktove) i pravi hod, trepću, dišu, gledaju u smjeru kretanja i pričaju kad imaju oblačić.
+- Svako ima svoje radnje u mirovanju: Rex puši cigaru, Valentina pravi selfi, Klara priča na telefon, domar Pero briše pod, kurir nosi paket i gleda na sat, a tvoj direktor nosi aktovku, gleda na sat, proteže se i nestrpljivo tapka nogom dok čeka lift.
+- Kad prođeš pored nekoga, mahne ti i pozdravi te.
+- U ilustracijama prostorija likovi naginju glavu, podižu obrve, šetaju pogledom, dišu i rade nešto svoje: recepcionerka i Žarko kucaju, Valentina pijucka šampanjac, režiser viče u megafon, pravnik Mile i Rex pokazuju prstom, kuvarica Rada sipa kafu.
 - Muzika: proceduralni chiptune (Web Audio API) sa dvije melodije, sporija noćna varijanta poslije 18:00.
 - Zvučni efekti: koraci, lift, vrata, kasa, greška, telefon, klapa, jutarnji džingl, pobjeda i bankrot.
 - Dugmad 🎵 i 🔊 u HUD-u uključuju i isključuju muziku i efekte (pamti se u pregledaču).
