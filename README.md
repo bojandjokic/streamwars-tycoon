@@ -82,11 +82,11 @@ Kada sezona završi, algoritam „preporučuje” otkazivanje. Obnoviš li hit �
 
 ## 🎨 Ilustracije, animacije i zvuk
 - Svaka od 14 prostorija ima svoju SVG ilustraciju sa animiranim likom (treptanje, govor, gestikulacija) i animiranim detaljima: para iz aparata za kafu, LED lampice servera, škare koje režu, ticker berze, srca oko Valentine, telefon koji se trese kad zvoni.
-- Likovi imaju realističnije proporcije tijela i sjenčenje (gradijenti): sako sa reverima, košulja, kravata, dugmad, džepovi, manžetne, pantalone sa crtom, cipele sa đonom, haljine sa naborima, šake sa palcem, frizure sa odsjajem i detaljna lica.
-- Likovi u zgradi imaju zglobove (koljena, laktove) i pravi hod, trepću, dišu, gledaju u smjeru kretanja i pričaju kad imaju oblačić.
-- Svako ima svoje radnje u mirovanju: Rex puši cigaru, Valentina pravi selfi, Klara priča na telefon, domar Pero briše pod, kurir nosi paket i gleda na sat, a tvoj direktor nosi aktovku, gleda na sat, proteže se i nestrpljivo tapka nogom dok čeka lift.
+- Likovi su pikselizovani sprajtovi u stilu **Theme Hospital** (Bullfrog, 1997): 3/4 pogled, rampe od 4 nijanse po materijalu, tamni obrisi u boji susjednog piksela i animacija hoda u 8 sličica. Crtaju se u malom platnu i uvećavaju bez zamućenja (nearest-neighbor).
+- Detalji u pikselima: sako sa reverima, košulja i kravata, dugmad, radne jakne sa rajsferšlusom i reflektujućom trakom, haljine sa naborima, frizure (kratka, duga, zalizana, ćelava, kapa, beretka, marama, kapuljača, slušalice), brkovi, naočare, cigara sa dimom.
+- Svako ima svoje radnje u mirovanju: Rex puši cigaru, Valentina pravi selfi, Klara priča na telefon, domar Pero briše pod, kurir nosi paket i gleda na sat, a tvoj direktor nosi aktovku, gleda na sat, proteže se i tapka nogom dok čeka lift.
 - Kad prođeš pored nekoga, mahne ti i pozdravi te.
-- U ilustracijama prostorija ruke se savijaju u ramenu i laktu; likovi naginju glavu, podižu obrve, šetaju pogledom, dišu i rade nešto svoje: recepcionerka i Žarko kucaju, Valentina pijucka šampanjac, režiser viče u megafon, pravnik Mile i Rex pokazuju prstom, kuvarica Rada sipa kafu.
+- U ilustracijama prostorija likovi su isti pikselizovani sprajtovi u većem formatu, smješteni između pozadine i namještaja (stoje iza pulta i stola);  podižu obrve, šetaju pogledom, dišu i rade nešto svoje: recepcionerka i Žarko kucaju, Valentina pijucka šampanjac, režiser viče u megafon, pravnik Mile i Rex pokazuju prstom, kuvarica Rada sipa kafu.
 - Muzika: proceduralni chiptune (Web Audio API) sa dvije melodije, sporija noćna varijanta poslije 18:00.
 - Zvučni efekti: koraci, lift, vrata, kasa, greška, telefon, klapa, jutarnji džingl, pobjeda i bankrot.
 - Dugmad 🎵 i 🔊 u HUD-u uključuju i isključuju muziku i efekte (pamti se u pregledaču).
