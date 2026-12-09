@@ -64,6 +64,9 @@ Tokom snimanja iskaču **problemi na setu** sa dva izbora koji mijenjaju kvalite
 - Sabotaža konkurencije: DDoS na premijeru, potkupljivanje kritičara, preotimanje glavnog glumca. Ako te uhvate – kazna, pad ugleda i osveta.
 - Konkurenti (AI) kupuju licence, snimaju originale i sabotiraju tebe.
 
+### ☎️ Telefon u kancelariji
+Tokom dana telefon zvoni (zvuk + treptanje u HUD-u i na 5. spratu). Imaš oko 100 minuta igre da stigneš do kancelarije, inače poziv propada. 12 vrsta poziva: agentica glumca sa popustom, sponzor sa product placementom, novinar, Valentina zove na večeru, distributer sa ekskluzivnom licencom, ucjena bivšeg stažiste, festival, Žarkove dojave, banka sa kreditom, Rexova „ponuda”, potkupljivi kritičar i pogrešan broj za picu.
+
 ### 🖥️ Serveri
 Premijere opterećuju servere +35%. Ako kapacitet ne izdrži – serveri padaju, pretplatnici bježe.
 
@@ -77,6 +80,13 @@ Kada sezona završi, algoritam „preporučuje” otkazivanje. Obnoviš li hit �
 
 ---
 
+## 🎨 Ilustracije, animacije i zvuk
+- Svaka od 14 prostorija ima svoju SVG ilustraciju sa animiranim likom (treptanje, govor, gestikulacija) i animiranim detaljima: para iz aparata za kafu, LED lampice servera, škare koje režu, ticker berze, srca oko Valentine, telefon koji se trese kad zvoni.
+- U zgradi likovi trepću, dišu i povremeno nešto kažu; tu su i domar Pero sa mopom i kurir sa paketom.
+- Muzika: proceduralni chiptune (Web Audio API) sa dvije melodije, sporija noćna varijanta poslije 18:00.
+- Zvučni efekti: koraci, lift, vrata, kasa, greška, telefon, klapa, jutarnji džingl, pobjeda i bankrot.
+- Dugmad 🎵 i 🔊 u HUD-u uključuju i isključuju muziku i efekte (pamti se u pregledaču).
+
 ## 🏆 Cilj
 **600.000 pretplatnika i prvo mjesto na tržištu.**
 Gubiš ako dug pređe 150.000 €, a Valentina ne priskoči.
@@ -86,11 +96,10 @@ Gubiš ako dug pređe 150.000 €, a Valentina ne priskoči.
 ## 🛠️ Tehnički
 - Čist HTML5 + Canvas 2D + vanilla JavaScript, sve u `index.html`
 - Fontovi: Baloo 2 i Nunito (Google Fonts)
-- Stanje igre: `localStorage` ključ `swt_save`
+- Stanje igre: `localStorage` ključ `swt_save`, audio podešavanja `swt_audio`
+- Zvuk: Web Audio API, bez audio fajlova
+- Ilustracije: inline SVG + CSS animacije (isključene uz `prefers-reduced-motion`)
 
 ## 🗺️ Ideje za dalje
 - Susreti sa rivalskim direktorima u hodnicima (kao u originalu)
-- Telefon u kancelariji sa slučajnim pozivima i ponudama
-- Ilustracije za svaku prostoriju i animirani likovi
-- Zvuk i muzika
 - Više rivala i tržišta po regionima

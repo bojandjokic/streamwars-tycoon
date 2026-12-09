@@ -37,6 +37,9 @@ button{font:inherit;cursor:pointer}
 #ticker{margin-top:8px;background:#000;border-radius:10px;overflow:hidden;white-space:nowrap;border:2px solid #444}
 #tickerInner{display:inline-block;padding:6px 0;color:var(--gold);font-weight:700;animation:tick 70s linear infinite;padding-left:100%}
 @keyframes tick{to{transform:translateX(-100%)}}
+.hb.off{opacity:.45;text-decoration:line-through}
+.ring{background:#ff4f9a!important;color:#fff;animation:ringc .5s ease-in-out infinite alternate}
+@keyframes ringc{to{transform:rotate(-4deg) scale(1.06)}}
 #hint{font-size:13px;color:#b9a9d6;text-align:center;margin-top:6px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--pink);color:#fff;border:3px solid #000;border-radius:12px;padding:8px 16px;font-weight:800;z-index:60;box-shadow:0 4px 0 #000;max-width:90vw;text-align:center}
 </style>
@@ -48,8 +51,10 @@ button{font:inherit;cursor:pointer}
     <span class="chip"><small>Ugled</small><span id="hRep">0</span></span>
     <span class="chip"><small>Valentina</small><span id="hAff">0</span></span>
     <span class="chip" id="hTime">Dan 1</span>
+    <span class="chip ring hidden" id="hCall">📞 Telefon zvoni! (5. sprat)</span>
     <span class="sp"></span>
     <button class="hb" data-sp="1">▶</button><button class="hb" data-sp="2">▶▶</button><button class="hb" data-sp="4">▶▶▶</button>
+    <button class="hb" id="bMus" title="Muzika">🎵</button><button class="hb" id="bSfx" title="Zvučni efekti">🔊</button>
     <button class="hb" id="bEnd">Završi dan</button>
   </div>
   <div id="stage"><canvas id="cv" width="960" height="664"></canvas></div>
@@ -67,6 +72,32 @@ button{font:inherit;cursor:pointer}
 .ph p{margin:2px 0 0;font-style:italic;opacity:.92;font-size:14px}
 .ph .x{margin-left:auto;background:#fff;color:#000;border:3px solid #000;border-radius:12px;padding:6px 14px;font-weight:800;box-shadow:0 3px 0 #000;min-height:44px}
 .pb{padding:14px 16px;overflow:auto}
+#mart svg{display:block;width:100%;height:150px;border-bottom:4px solid #000}
+#mart:empty{display:none}
+.call{background:#fff2b3;border:3px solid #000;border-radius:14px;padding:10px;box-shadow:0 3px 0 #000;animation:ringc .6s ease-in-out 3 alternate}
+#mart .bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+#mart .blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+#mart .mouth{transform-box:fill-box;transform-origin:center;animation:talk .32s infinite alternate}@keyframes talk{to{transform:scaleY(.3)}}
+#mart .wave{transform-box:fill-box;transform-origin:50% 0;animation:wave 1.4s ease-in-out infinite}@keyframes wave{50%{transform:rotate(-38deg)}}
+#mart .gest{transform-box:fill-box;transform-origin:50% 0;animation:gest 2.2s ease-in-out infinite}@keyframes gest{50%{transform:rotate(-14deg)}}
+#mart .spin{transform-box:fill-box;transform-origin:center;animation:spin 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#mart .float{animation:float 2.6s ease-in infinite}@keyframes float{0%{transform:translateY(8px);opacity:0}30%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+#mart .steam{animation:float 1.8s ease-in infinite}
+#mart .smoke{animation:float 1.6s ease-in infinite}
+#mart .led{animation:led 1.1s steps(2) infinite}@keyframes led{50%{opacity:.15}}
+#mart .flick{animation:flick 1.3s ease-in-out infinite alternate}@keyframes flick{to{opacity:.25}}
+#mart .flicker{animation:flick 2.2s ease-in-out infinite alternate}
+#mart .tick2{animation:tick2 14s linear infinite}@keyframes tick2{from{transform:translateX(420px)}to{transform:translateX(-760px)}}
+#mart .clap{transform-box:fill-box;transform-origin:0 100%;animation:clap 1.6s ease-in-out infinite}@keyframes clap{0%,60%,100%{transform:rotate(0)}30%{transform:rotate(-22deg)}}
+#mart .tilt{transform-box:fill-box;transform-origin:center;animation:tilt 3s ease-in-out infinite}@keyframes tilt{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+#mart .swing{transform-box:fill-box;transform-origin:50% 0;animation:tilt 3.2s ease-in-out infinite}
+#mart .sway{transform-box:fill-box;transform-origin:50% 100%;animation:tilt 4s ease-in-out infinite}
+#mart .snipA{transform-origin:150px 70px;animation:snipA 1.2s ease-in-out infinite}@keyframes snipA{50%{transform:rotate(9deg)}}
+#mart .snipB{transform-origin:150px 70px;animation:snipB 1.2s ease-in-out infinite}@keyframes snipB{50%{transform:rotate(-9deg)}}
+#mart .fall{animation:fall 1.6s linear infinite}@keyframes fall{from{transform:translateY(0);opacity:1}to{transform:translateY(70px);opacity:0}}
+#mart .stamp{transform-box:fill-box;transform-origin:center;animation:stamp 2.4s ease-in-out infinite}@keyframes stamp{0%,40%{transform:scale(1.6);opacity:0}55%,100%{transform:scale(1);opacity:1}}
+#mart .ringph{transform-box:fill-box;transform-origin:center;animation:shake .12s linear infinite alternate}@keyframes shake{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+@media(max-width:600px){#mart svg{height:105px}}
 .pb h3{font:800 19px/1.1 "Baloo 2",sans-serif;margin:14px 0 8px}
 .pb h3:first-child{margin-top:0}
 .steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.steps .btn{flex:none;min-height:36px;padding:5px 10px;font-size:14px}
@@ -107,7 +138,7 @@ select{font:inherit;font-size:16px;border:3px solid #000;border-radius:10px;padd
 .vport{font-size:84px;text-align:center;line-height:1}
 @media(max-width:600px){.ph .art{font-size:32px}.ph h2{font-size:21px}.ph p{display:none}}
 </style>
-<div id="modal" class="hidden"><div class="panel"><div class="ph" id="mh"></div><div class="pb" id="mb"></div></div></div>
+<div id="modal" class="hidden"><div class="panel"><div class="ph" id="mh"></div><div id="mart"></div><div class="pb" id="mb"></div></div></div>
 
 <script>
 {
@@ -314,7 +345,7 @@ function attractOf(cat,feat,T){const fs=new Set(feat.filter(Boolean));let f=0,r=
 const live=()=>S.catalog.filter(i=>i.status==='live');
 const critic=q=>q>=85?'remek-djelo':q>=70?'jako dobro':q>=55?'solidno':q>=40?'gledljivo uz telefon u ruci':'smeće (možda kultno smeće)';
 function spend(m){S.min+=m}
-function pay(c){if(S.money<c){toast('Nemaš dovoljno novca! Valentina možda pomogne…');return false}S.money-=c;return true}
+function pay(c){if(S.money<c){sfx('err');toast('Nemaš dovoljno novca! Valentina možda pomogne…');return false}S.money-=c;sfx('cash');return true}
 
 /* ---------------- END OF DAY ---------------- */
 function endDay(){
@@ -345,9 +376,10 @@ function endDay(){
  if(S.hackedNext){churn+=0.025;S.hackedNext=false;L.push('💀 Posljedice hakerskog napada: gledaoci bježe.')}
  churn=Math.max(0.003,churn);
  S.subs=Math.max(0,Math.round(S.subs+gained-S.subs*churn));
+ let loanPay=0;if(S.loan>0){loanPay=1300;S.loan--;S.money-=loanPay;if(!S.loan)L.push('🏦 Kredit je otplaćen! Bankar je tužan.')}
  const rev=S.subs*S.price/30,srv=S.capacity/1000*12+S.security*400,staff=900+S.productions.length*300,intr=S.money<0?-S.money*0.015:0;
  S.money+=rev-srv-staff-intr;
- L.push(`💶 Prihod ${eur(rev)} · serveri ${eur(srv)} · plate ${eur(staff)}${intr?' · kamata '+eur(intr):''}`);
+ L.push(`💶 Prihod ${eur(rev)} · serveri ${eur(srv)} · plate ${eur(staff)}${intr?' · kamata '+eur(intr):''}${loanPay?' · rata kredita '+eur(loanPay):''}`);
  const fs=new Set(S.featured);
  lv.forEach(it=>{it.peak=Math.max(it.peak||0,appeal(it,T));const dec=it.bingeT>0?0.06:it.airLeft>0?0.005:fs.has(it.id)?0.04:0.015;it.fresh=Math.max(0.12,it.fresh-dec);it.hype*=0.88;if(it.hype<0.01)it.hype=0});
  S.catalog=S.catalog.filter(it=>{if(it.expires&&it.expires<=S.day){L.push(`📼 Istekla licenca: „${it.title}”.`);return false}if(it.expires&&it.expires-S.day===3)L.push(`⚠️ Licenca za „${it.title}” ističe za 3 dana (Pravnik Mile, 3. sprat).`);return true});
@@ -414,6 +446,132 @@ const EVENTS=[
  L=>{S.money-=3000;L.push('🧾 Kazna od 3.000 € jer je tvoj logo „previše sličan” logou jedne picerije.')},
  L=>{const it=pickLive();if(it){it.fresh=Math.min(1,it.fresh+0.3);L.push(`👴 Talas nostalgije: ljudi ponovo gledaju „${it.title}”.`)}}];
 
+/* ---------------- AUDIO ---------------- */
+const AU={ctx:null,mus:null,sfx:null,music:true,sound:true,next:0,step:0,ringT:0,stepT:0};
+try{const a=JSON.parse(localStorage.getItem('swt_audio')||'{}');if(a.music===false)AU.music=false;if(a.sound===false)AU.sound=false}catch(e){}
+function auSave(){try{localStorage.setItem('swt_audio',JSON.stringify({music:AU.music,sound:AU.sound}))}catch(e){}}
+function auInit(){
+ if(!AU.ctx){try{AU.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  const m=AU.ctx.createGain();m.gain.value=0.7;m.connect(AU.ctx.destination);
+  AU.mus=AU.ctx.createGain();AU.mus.gain.value=AU.music?0.16:0;AU.mus.connect(m);
+  AU.sfx=AU.ctx.createGain();AU.sfx.gain.value=AU.sound?0.5:0;AU.sfx.connect(m);
+  AU.next=AU.ctx.currentTime+0.1;setInterval(schedMusic,30)}
+ if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});
+}
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function tone(f,d,type,v,t,dest,f2){const c=AU.ctx;if(!c)return;t=t||c.currentTime;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(dest||AU.sfx);o.start(t);o.stop(t+d+0.03)}
+let NB=null;
+function noise(d,v,t,dest,hp){const c=AU.ctx;if(!c)return;t=t||c.currentTime;if(!NB){NB=c.createBuffer(1,c.sampleRate*0.5,c.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=c.createBufferSource();s.buffer=NB;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=hp||1000;const g=c.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(f);f.connect(g);g.connect(dest||AU.sfx);s.start(t);s.stop(t+d+0.03)}
+const SFX={
+ click:()=>tone(880,0.05,'square',0.12),
+ door:()=>{noise(0.15,0.3,0,0,300);tone(160,0.12,'triangle',0.4)},
+ ding:()=>{const t=AU.ctx.currentTime;tone(1046,0.6,'sine',0.35,t);tone(1318,0.8,'sine',0.3,t+0.18)},
+ cash:()=>{const t=AU.ctx.currentTime;tone(1568,0.08,'square',0.2,t);tone(2093,0.25,'square',0.18,t+0.07);noise(0.08,0.2,t+0.02,0,3000)},
+ err:()=>tone(150,0.3,'sawtooth',0.25,0,0,90),
+ ring:()=>{const t=AU.ctx.currentTime;for(let k=0;k<2;k++)for(let i=0;i<8;i++)tone(i%2?480:440,0.05,'square',0.11,t+k*0.6+i*0.05)},
+ jingle:()=>{const t=AU.ctx.currentTime;[72,76,79,84].forEach((n,i)=>tone(mf(n),0.25,'square',0.16,t+i*0.11))},
+ clap:()=>{noise(0.06,0.6,0,0,1500);tone(900,0.04,'square',0.2)},
+ step:()=>noise(0.03,0.04,0,0,2500),
+ win:()=>{const t=AU.ctx.currentTime;[72,76,79,84,79,84,88].forEach((n,i)=>tone(mf(n),0.3,'square',0.2,t+i*0.13))},
+ bad:()=>{const t=AU.ctx.currentTime;[67,63,60].forEach((n,i)=>tone(mf(n),0.35,'triangle',0.3,t+i*0.2))},
+ pick:()=>{const t=AU.ctx.currentTime;tone(660,0.06,'square',0.1,t);tone(990,0.08,'square',0.1,t+0.05)}
+};
+function sfx(k){if(!AU.ctx||!AU.sound)return;try{SFX[k]()}catch(e){}}
+const MEL=[72,0,76,0,79,0,76,0,81,0,79,0,76,0,74,0, 72,0,0,76,0,74,72,0,69,0,72,0,0,0,0,0, 77,0,76,0,74,0,72,0,74,0,76,0,77,0,79,0, 79,0,0,77,0,76,74,0,71,0,74,0,79,0,0,0];
+const MEL2=[84,0,0,83,84,0,79,0,76,0,79,0,81,0,79,0, 76,0,74,0,72,0,74,0,76,0,0,0,69,0,0,0, 77,0,81,0,84,0,81,0,79,0,77,0,76,0,74,0, 74,0,76,0,77,0,79,0,83,0,0,0,79,0,0,0];
+const BASS=[48,45,41,43];
+function schedMusic(){
+ const c=AU.ctx;if(!c)return;
+ if(!AU.music){AU.next=c.currentTime+0.05;return}
+ const night=S&&S.min>=1080,sp=60/(night?96:112)/4;
+ while(AU.next<c.currentTime+0.15){
+  const s=AU.step%64,t=AU.next,bar=Math.floor(s/16),b=s%16,mel=(Math.floor(AU.step/64)%2)?MEL2:MEL;
+  if(mel[s])tone(mf(mel[s]-(night?12:0)),sp*1.8,night?'triangle':'square',night?0.1:0.06,t,AU.mus);
+  if(b%4===0||(b%4===3&&b>8))tone(mf(BASS[bar]),sp*1.6,'triangle',0.25,t,AU.mus);
+  if(b%2===0&&b%8!==0)tone(mf(BASS[bar]+12+(b%4?7:4)),sp*0.9,'triangle',0.05,t,AU.mus);
+  if(b===0||b===8||b===10)tone(120,0.12,'sine',0.35,t,AU.mus,45);
+  if(b===4||b===12)noise(0.1,0.16,t,AU.mus,1200);
+  if(b%2===0)noise(0.03,0.04,t,AU.mus,6000);
+  AU.step++;AU.next+=sp;
+ }
+}
+
+/* ---------------- PHONE ---------------- */
+const CALLS=[
+ {id:'agent',who:'Agentica Sanja',e:'🎭',t:'„Moj klijent je slobodan ove sedmice. Za vas 40% popusta na honorar glavnog glumca u sljedećem snimanju!”',o:[['Dogovoreno!',()=>{S.actorDisc=0.6;return 'Popust od 40% na glumca važi za sljedeće snimanje.'}],['Nismo zainteresovani',()=>'Agentica uvrijeđeno spušta slušalicu.']]},
+ {id:'sponsor',who:'Brend „Kraljevski Ćevap”',e:'🥙',cond:()=>S.productions.length>0,t:'„Dajemo 20.000 € da se naš logo vidi u vašoj produkciji. Diskretno. Veoma diskretno.”',o:[['Prihvati novac',()=>{S.money+=20000;const p=S.productions[0];p.q=Math.max(5,p.q-4);return `+20.000 €. U „${p.title}” se sada svi hrane ćevapima. (−4 kvaliteta)`}],['Odbij',()=>'Umjetnički integritet je skup hobi.']]},
+ {id:'press',who:'Novinar portala „Klik i Mamac”',e:'📰',t:'„Treba nam izjava za naslov. Može nešto skandalozno?”',o:[['Hvali svoj servis',()=>{S.rep=clamp(S.rep+3,0,100);return 'Naslov: „Direktor tvrdi da je njegov servis najbolji”. +3 ugleda'}],['Ogovaraj konkurenciju',()=>{if(Math.random()<0.7){const r=pick(S.rivals);r.rep-=5;r.angry++;addNews(`📰 „${r.name} krade ideje”, tvrdi direktor servisa ${S.name}.`);return `${r.name} gubi ugled. Ali zapamtiće ovo.`}S.rep-=6;return 'Izjava je izvučena iz konteksta… protiv tebe. −6 ugleda'}],['Bez komentara',()=>'Naslov: „Direktor ćuti – šta krije?”']]},
+ {id:'val',who:'Valentina',e:'💎',miss:()=>{S.aff=clamp(S.aff-5,0,100)},t:'„Večera večeras? Ti plaćaš, naravno. Znam mjesto gdje ima više tartufa nego hrane.”',o:[['Naravno! (800 €, 2 sata)',()=>{if(S.money<800){S.aff=clamp(S.aff-3,0,100);return 'Nemaš ni za večeru. Valentina je primijetila. −3'}S.money-=800;S.aff=clamp(S.aff+10,0,100);spend(105);return 'Divna večer! +10 naklonosti'}],['Imam posla',()=>{S.aff=clamp(S.aff-4,0,100);return '„Uvijek imaš posla.” −4 naklonosti'}]]},
+ {id:'excl',who:'Distributer Mirko',e:'🎞️',mk:()=>{const o=genOffer();o.q=ri(68,90);o.price=Math.round(o.q*o.q*6*(o.type==='film'?1:1.6)*(o.dur/40)*0.7/500)*500;return o},t:d=>`„Imam ekskluzivu koja neće ni doći na berzu: „${d.title}” (${GM[d.genre].n}, kvalitet ${d.q}, licenca ${d.dur} dana). Za vas ${eur(d.price)}, samo danas.”`,o:[[d=>`Kupi · ${eur(d.price)}`,d=>{if(S.money<d.price){S.rivals[0].catalog.push(mkItem({title:d.title,genre:d.genre,type:d.type,eps:d.eps,q:d.q,expires:S.day+d.dur}));return 'Nemaš dovoljno novca. Mirko je to prodao Streamzilli.'}S.money-=d.price;const it=mkItem({title:d.title,genre:d.genre,type:d.type,eps:d.eps,q:d.q,expires:S.day+d.dur,price:d.price});S.catalog.push(it);const e=S.featured.indexOf(null);if(e>=0)S.featured[e]=it.id;return `„${d.title}” je tvoj!`}],['Ne treba',()=>'Mirko: „Tvoja šteta. Rex će biti oduševljen.”']]},
+ {id:'black',who:'Bivši stažista',e:'😈',t:'„Imam tvoje interne mejlove o tome kako algoritam stvarno radi. 5.000 € ili idu novinarima.”',o:[['Plati 5.000 €',()=>{S.money-=5000;return 'Mejlovi su „obrisani”. Navodno.'}],['Neka objavi',()=>{if(Math.random()<0.5){S.rep-=6;addNews('📧 Procurili mejlovi: algoritam je zapravo bacanje kocke.');return 'Mejlovi su procurili. −6 ugleda'}return 'Objavio je. Niko nije pročitao. Pobjeda!'}]]},
+ {id:'fest',who:'Filmski festival',e:'🏆',cond:()=>live().some(i=>i.original),t:'„Želimo da vaš najbolji original otvori festival! Kotizacija simbolična: 10.000 €.”',o:[['Prihvati (10.000 €)',()=>{if(S.money<10000)return 'Nemaš novca ni za kotizaciju.';S.money-=10000;const it=live().filter(i=>i.original).sort((a,b)=>b.q-a.q)[0];it.hype+=0.7;it.fresh=Math.min(1,it.fresh+0.2);S.rep=clamp(S.rep+2,0,100);addNews(`🏆 „${it.title}” otvorio festival. Crveni tepih, bijelo vino.`);return `„${it.title}” je zvijezda festivala! +hajp, +ugled`}],['Odbij',()=>'Festival će naći drugi servis. Vjerovatno Streamzillu.']]},
+ {id:'zarko',who:'Žarko',e:'🕶️',t:'„Šefe, imam nešto o konkurenciji. 500 € i sve je tvoje.”',o:[['Plati 500 €',()=>{S.money-=500;const r=S.rivals.find(x=>x.prod);if(!r)return 'Žarko: „Ništa ne snimaju. Ali hvala na 500 €.”';const m=`Žarko: „${r.name} snima ${gname(r.prod.genre)}, kvalitet ${r.prod.q>75?'opasan':r.prod.q>55?'pristojan':'bijedan'}, premijera za ${r.prod.days} d.”`;S.known['z'+S.day+r.id]=m;return m}],['Ne treba',()=>'Žarko: „Kako hoćeš. Printeri se neće sami popraviti.”']]},
+ {id:'pizza',who:'Nepoznat broj',e:'🍕',t:'„Halo, je l’ to picerija? Jednu kapričozu i dvije kole.”',o:[['Naruči pice za cijelu ekipu (300 €)',()=>{S.money-=300;S.productions.forEach(p=>p.q=Math.min(100,p.q+1));return S.productions.length?'Ekipa je presretna. Sve produkcije +1 kvaliteta.':'Pojeo si tri pice sam. Ne žališ.'}],['Spusti slušalicu',()=>'Pogrešan broj. Ili test lojalnosti?']]},
+ {id:'bank',who:'Banka „Sigurni Kredit”',e:'🏦',cond:()=>!S.loan,t:'„Predodobren kredit: 100.000 € odmah, otplata 1.300 € dnevno narednih 100 dana.”',o:[['Uzmi kredit',()=>{S.money+=100000;S.loan=100;return '+100.000 €. Otplata 1.300 € dnevno, 100 dana.'}],['Ne, hvala',()=>'Bankar zvuči razočarano. Prvi put u istoriji.']]},
+ {id:'rex',who:'Rex Gutić (Streamzilla)',e:'🦖',t:'„Prodaj mi svoj servis za 1 euro. Dobićeš doživotnu pretplatu na Streamzillu. Bez reklama!”',o:[['Nasmij se i spusti slušalicu',()=>{S.rivals[0].angry++;S.rep=clamp(S.rep+1,0,100);return 'Rex je bijesan. Tvoji zaposleni oduševljeni. +1 ugleda'}],['Pristojno odbij',()=>'„Javi se kad bankrotiraš.”']]},
+ {id:'critic',who:'Uticajni kritičar',e:'🧐',cond:()=>live().length>0,t:'„Mogu napisati vrlo… pozitivnu recenziju. 4.000 €, gotovina.”',o:[['Plati',()=>{S.money-=4000;const it=live().sort((a,b)=>appeal(b,S.trends)-appeal(a,S.trends))[0];if(Math.random()<0.15){S.rep-=8;addNews(`🧐 Razotkriven kritičar koji piše recenzije za novac. Pomenut i ${S.name}.`);return 'Kritičar je razotkriven. −8 ugleda'}it.hype+=0.5;return `„${it.title}”: „Najbolja stvar od izuma kauča.” +hajp`}],['Odbij',()=>'„Šteta. Imao sam lijepe pridjeve.”']]}];
+const callDef=()=>S.call&&CALLS.find(x=>x.id===S.call.id);
+function phoneTick(dt){
+ if(S.call){
+  if(S.min>S.call.until){const c=callDef();if(c&&c.miss)c.miss();addNews(`📵 Propušten poziv: ${c?c.who:'nepoznat broj'}.`);toast('📵 Propustio si poziv!');S.call=null;return}
+  AU.ringT-=dt;if(AU.ringT<=0){AU.ringT=2.2;sfx('ring')}
+ }else if(S.min>=540&&S.min<=1110&&Math.random()<dt*speed*0.012){
+  const c=pick(CALLS.filter(x=>!x.cond||x.cond()));S.call={id:c.id,until:S.min+100,d:c.mk?c.mk():null};AU.ringT=0;toast(`📞 Telefon zvoni u kancelariji! (${c.who})`)}
+}
+function phoneHtml(){
+ const c=callDef();if(!c)return '<p class="m">☎️ Telefon ćuti. Za sada.</p>';
+ const d=S.call.d,txt=typeof c.t==='function'?c.t(d):c.t;
+ return `<div class="call"><div class="row" style="align-items:flex-start"><div style="font-size:40px">${c.e}</div><div style="flex:1;min-width:200px"><b>📞 ${c.who}</b><br>${esc(txt)}</div></div><div class="row" style="margin-top:8px">${c.o.map((o,i)=>`<button class="btn ${i?'d':'p'}" onclick="A.answer(${i})">${esc(typeof o[0]==='function'?o[0](d):o[0])}</button>`).join('')}</div></div>`;
+}
+
+/* ---------------- ROOM ILLUSTRATIONS ---------------- */
+function fig(x,o){o=o||{};const s=o.skin||'#f5c9a0',su=o.suit||'#3d5a98',h=o.hair||'#3b2a1a',pa=o.pants||'#2a2233';
+ const legs=o.dress?`<rect x="-11" y="-6" width="9" height="6" rx="2" fill="#111"/><rect x="2" y="-6" width="9" height="6" rx="2" fill="#111"/>`:`<rect x="-13" y="-42" width="11" height="40" rx="4" fill="${pa}"/><rect x="2" y="-42" width="11" height="40" rx="4" fill="${pa}"/><rect x="-16" y="-6" width="15" height="6" rx="3" fill="#111"/><rect x="1" y="-6" width="15" height="6" rx="3" fill="#111"/>`;
+ const body=o.dress?`<path d="M-20 -86 Q0 -92 20 -86 L30 -6 L-30 -6 Z" fill="${su}" stroke="#000" stroke-width="3"/>`:`<rect x="-23" y="-86" width="46" height="50" rx="13" fill="${su}" stroke="#000" stroke-width="3"/>${o.noTie?'':`<path d="M-8 -86 L0 -72 L8 -86Z" fill="#fff"/><path d="M-3 -78 L3 -78 L4 -58 L0 -54 L-4 -58Z" fill="${o.tie||'#ffc83d'}"/>`}`;
+ const armL=`<rect x="-32" y="-82" width="11" height="38" rx="5" fill="${su}" stroke="#000" stroke-width="2.5"/><circle cx="-26" cy="-42" r="6" fill="${s}" stroke="#000" stroke-width="2"/>`;
+ const armR=`<g class="${o.arm||'gest'}"><rect x="21" y="-82" width="11" height="38" rx="5" fill="${su}" stroke="#000" stroke-width="2.5"/><circle cx="26" cy="-42" r="6" fill="${s}" stroke="#000" stroke-width="2"/>${o.hold||''}</g>`;
+ const hair=o.long?`<path d="M-21 -104 Q-22 -128 0 -127 Q22 -128 21 -104 L24 -72 L14 -74 L15 -106 Q0 -118 -15 -106 L-14 -74 L-24 -72Z" fill="${h}" stroke="#000" stroke-width="2"/>`:o.bald?`<path d="M-19 -100 Q-21 -112 -15 -114 L-14 -100Z M19 -100 Q21 -112 15 -114 L14 -100Z" fill="${h}"/>`:`<path d="M-19 -106 Q-20 -126 0 -125 Q20 -126 19 -106 Q10 -116 -2 -112 Q-12 -116 -19 -106Z" fill="${h}" stroke="#000" stroke-width="2"/>`;
+ const eyes=o.shades?`<rect x="-15" y="-111" width="13" height="8" rx="3" fill="#111"/><rect x="2" y="-111" width="13" height="8" rx="3" fill="#111"/><rect x="-2" y="-109" width="4" height="2" fill="#111"/>`:`<g class="blink"><ellipse cx="-7" cy="-106" rx="2.6" ry="3.4" fill="#111"/><ellipse cx="7" cy="-106" rx="2.6" ry="3.4" fill="#111"/></g>${o.glasses?'<circle cx="-7" cy="-106" r="7" fill="none" stroke="#111" stroke-width="2"/><circle cx="7" cy="-106" r="7" fill="none" stroke="#111" stroke-width="2"/>':''}`;
+ return `<g transform="translate(${x},148)"><ellipse cx="0" cy="0" rx="28" ry="5" fill="rgba(0,0,0,.2)"/><g class="bob" style="animation-delay:${o.d||0}s">${legs}${body}${armL}${o.extra||''}<circle cx="0" cy="-104" r="19" fill="${s}" stroke="#000" stroke-width="3"/><circle cx="-12" cy="-97" r="3" fill="#ff9aa8" opacity=".6"/><circle cx="12" cy="-97" r="3" fill="#ff9aa8" opacity=".6"/>${hair}${eyes}<ellipse class="mouth" cx="0" cy="-94" rx="5" ry="3" fill="#7a2a2a"/>${o.top||''}${armR}</g></g>`;
+}
+const ACC={
+ beret:'<ellipse cx="0" cy="-123" rx="21" ry="7" fill="#c0392b" stroke="#000" stroke-width="2"/><circle cx="4" cy="-130" r="3" fill="#c0392b"/>',
+ headset:'<path d="M-20 -106 Q0 -138 20 -106" fill="none" stroke="#222" stroke-width="4"/><rect x="-25" y="-112" width="7" height="13" rx="3" fill="#222"/><path d="M-21 -100 Q-15 -88 -6 -91" stroke="#222" stroke-width="2.5" fill="none"/>',
+ hood:'<path d="M-27 -98 Q-29 -134 0 -134 Q29 -134 27 -98 L23 -80 L-23 -80Z" fill="#333a45" stroke="#000" stroke-width="3"/>',
+ apron:'<path d="M-16 -80 L16 -80 L19 -38 L-19 -38Z" fill="#fff" stroke="#000" stroke-width="2"/><rect x="-7" y="-64" width="14" height="9" rx="2" fill="#ffd0d0"/>',
+ scarf:'<path d="M-22 -107 Q0 -140 22 -107 Q0 -117 -22 -107Z" fill="#e74c3c" stroke="#000" stroke-width="2"/><circle cx="-12" cy="-118" r="2" fill="#fff"/><circle cx="6" cy="-124" r="2" fill="#fff"/>',
+ cigar:'<rect x="4" y="-96" width="17" height="4" rx="2" fill="#7a4a1e"/><circle cx="22" cy="-94" r="2.2" fill="#ff6a00"/><circle class="smoke" cx="24" cy="-100" r="4" fill="#ccc"/><circle class="smoke" style="animation-delay:.8s" cx="26" cy="-104" r="3" fill="#ccc"/>',
+ bowtie:'<path d="M-10 -84 L0 -79 L10 -84 L10 -74 L0 -79 L-10 -74Z" fill="#c0392b" stroke="#000" stroke-width="1.5"/>',
+ chain:'<path d="M-12 -84 Q0 -66 12 -84" fill="none" stroke="#ffc83d" stroke-width="3"/>'};
+const HOLD={
+ mega:'<path d="M30 -46 L54 -58 L54 -32 Z" fill="#f08a24" stroke="#000" stroke-width="2"/>',
+ phone:'<rect x="22" y="-60" width="9" height="16" rx="2" fill="#222" stroke="#000"/>',
+ mug:'<rect x="21" y="-50" width="13" height="13" rx="2" fill="#fff" stroke="#000" stroke-width="2"/><path d="M34 -47 q5 3 0 7" fill="none" stroke="#000" stroke-width="2"/>',
+ glass:'<path d="M22 -66 L32 -66 L27 -54Z" fill="#ffe9a8" stroke="#000" stroke-width="1.5"/><line x1="27" y1="-54" x2="27" y2="-44" stroke="#000" stroke-width="2"/>',
+ paper:'<rect x="20" y="-62" width="16" height="20" fill="#fff" stroke="#000" stroke-width="1.5" transform="rotate(-10 28 -52)"/>'};
+const wall=(a,b)=>`<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="860" height="150" fill="url(#wg)"/>`;
+const floor=c=>`<rect y="128" width="860" height="22" fill="${c}"/><rect y="128" width="860" height="3" fill="rgba(0,0,0,.25)"/>`;
+const win=(x,w,sky)=>`<rect x="${x}" y="16" width="${w}" height="74" fill="${sky||'#9fd8ff'}" stroke="#fff" stroke-width="5"/><path d="M${x+3} 88 v-24 h18 v-14 h16 v22 h22 v-32 h20 v28 h${w-82} v20z" fill="rgba(40,30,70,.4)"/><line x1="${x+w/2}" y1="16" x2="${x+w/2}" y2="90" stroke="#fff" stroke-width="4"/>`;
+const desk=(x,w,c)=>`<rect x="${x}" y="94" width="${w}" height="10" rx="3" fill="${c||'#8a5a3a'}" stroke="#000" stroke-width="2.5"/><rect x="${x+8}" y="104" width="${w-16}" height="26" fill="${c||'#7a4a2a'}" stroke="#000" stroke-width="2.5"/>`;
+const label=(x,y,t,bg,fg,fs)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="${fs||16}" fill="${fg||'#fff'}">${t}</text>`;
+const plant=x=>`<rect x="${x-10}" y="110" width="20" height="20" fill="#b8693c" stroke="#000" stroke-width="2"/><g class="sway"><circle cx="${x}" cy="102" r="12" fill="#3f9b4c"/><circle cx="${x-8}" cy="92" r="8" fill="#4caf50"/><circle cx="${x+8}" cy="92" r="8" fill="#3f9b4c"/></g>`;
+const ROOM_ART={
+ gifts:()=>wall('#ffd6e4','#ffbcd2')+floor('#c98aa0')+[40,84].map(y=>`<rect x="30" y="${y}" width="300" height="6" fill="#8a5a3a" stroke="#000" stroke-width="2"/>`).join('')+[[40,'#ff4f9a'],[90,'#ffc83d'],[140,'#7be0a7'],[200,'#7b9cff'],[255,'#ff8a5c'],[60,'#7b9cff'],[120,'#ff4f9a'],[180,'#ffc83d'],[240,'#7be0a7'],[290,'#e86a92']].map(([x,c],i)=>{const y=i<5?16:60,w=34;return `<rect x="${x}" y="${y}" width="${w}" height="24" fill="${c}" stroke="#000" stroke-width="2"/><rect x="${x+w/2-3}" y="${y}" width="6" height="24" fill="#fff"/><path d="M${x+w/2} ${y} q-8 -8 -10 0 M${x+w/2} ${y} q8 -8 10 0" stroke="#fff" stroke-width="3" fill="none"/>`}).join('')+`<g class="swing"><rect x="380" y="14" width="150" height="32" rx="8" fill="#ff4f9a" stroke="#000" stroke-width="3"/>${label(455,36,'AKCIJA −0%')}</g>`+fig(650,{suit:'#e86a92',hair:'#6b2f1a',long:true,arm:'wave',dress:true})+`<rect x="540" y="92" width="230" height="38" fill="#fff0f5" stroke="#000" stroke-width="3"/><rect x="560" y="74" width="44" height="22" rx="3" fill="#555" stroke="#000" stroke-width="2"/><rect x="566" y="78" width="32" height="8" fill="#7be0a7"/>`,
+ reception:()=>wall('#dfe7ef','#c9d6e3')+floor('#7a8fa6')+`<rect x="40" y="18" width="180" height="84" fill="#c79a5b" stroke="#000" stroke-width="3"/>${[[52,26,-6],[100,30,4],[150,24,-3],[70,62,5],[130,64,-4]].map(([x,y,r])=>`<rect x="${x}" y="${y}" width="44" height="30" fill="#fff" stroke="#000" stroke-width="1.5" transform="rotate(${r} ${x+22} ${y+15})"/><circle cx="${x+22}" cy="${y+3}" r="3" fill="#e2463b"/>`).join('')}<circle cx="300" cy="50" r="26" fill="#fff" stroke="#000" stroke-width="3"/><line x1="300" y1="50" x2="300" y2="34" stroke="#000" stroke-width="3"/><g class="spin"><line x1="300" y1="50" x2="316" y2="50" stroke="#e2463b" stroke-width="2"/><circle cx="300" cy="50" r="22" fill="none"/></g>`+fig(620,{suit:'#7a8fa6',hair:'#222',top:ACC.headset,arm:'gest',tie:'#ff4f9a'})+desk(500,270,'#5d6f85')+`<rect x="660" y="64" width="54" height="34" rx="3" fill="#222" stroke="#000" stroke-width="2"/><rect x="664" y="68" width="46" height="24" fill="#5ab0ff"/>`+plant(810),
+ rival0:()=>wall('#ffd9d4','#ffb2a8')+floor('#8a1f1a')+`<rect x="300" y="128" width="420" height="22" fill="#c62828"/><path d="M70 128 L82 100 Q70 72 102 62 L120 32 Q150 14 176 30 L182 46 L160 50 L150 60 Q168 86 150 110 L162 128 L142 128 L132 112 L110 112 L104 128Z" fill="#2f8a3a" stroke="#000" stroke-width="3"/><circle cx="160" cy="34" r="3" fill="#000"/><rect x="230" y="18" width="160" height="52" fill="#ffc83d" stroke="#5a3a00" stroke-width="5"/>${label(310,50,'MI SMO BROJ 1','#000','#5a1010',17)}`+fig(560,{suit:'#e2463b',hair:'#111',top:ACC.cigar+ACC.chain,arm:'gest',tie:'#ffc83d'})+desk(620,190,'#5a1010')+`<rect x="700" y="78" width="30" height="18" fill="#ffc83d" stroke="#000" stroke-width="2"/><text x="715" y="92" text-anchor="middle" font-size="12">💰</text>`,
+ rival1:()=>wall('#d5f0e0','#b2e2c5')+floor('#1f6b45')+`<g class="spin"><ellipse cx="150" cy="70" rx="64" ry="52" fill="none" stroke="#2fae6a" stroke-width="6" stroke-dasharray="20 12"/><ellipse cx="150" cy="70" rx="42" ry="34" fill="none" stroke="#1f6b45" stroke-width="6" stroke-dasharray="14 10"/></g><circle cx="150" cy="70" r="20" fill="#000"/><rect x="280" y="20" width="200" height="40" rx="8" fill="#1f6b45" stroke="#000" stroke-width="3"/>${label(380,46,'Sadržaj bez dna',0,'#c9ffe0',16)}`+fig(580,{suit:'#2fae6a',hair:'#c0392b',long:true,dress:true,arm:'wave'})+plant(760),
+ marketing:()=>wall('#ffe3c9','#ffcf9f')+floor('#c46a1c')+`<rect x="40" y="16" width="210" height="92" fill="#fff" stroke="#000" stroke-width="3"/><polyline points="56,96 96,80 130,86 170,52 200,58 236,24" fill="none" stroke="#e2463b" stroke-width="5"/><path d="M236 24 l-14 2 l8 10z" fill="#e2463b"/>${label(120,40,'VIRALNO!!!',0,'#2c6fd1',18)}<circle cx="350" cy="56" r="30" fill="none" stroke="#fff" stroke-width="8" class="flicker"/><line x1="350" y1="86" x2="350" y2="128" stroke="#333" stroke-width="4"/><line x1="350" y1="128" x2="334" y2="140" stroke="#333" stroke-width="3"/><line x1="350" y1="128" x2="366" y2="140" stroke="#333" stroke-width="3"/>`+['#hit','#gledaj','#skandal'].map((t,i)=>`<text class="float" style="animation-delay:${i*0.9}s" x="${440+i*60}" y="80" font-family="Nunito" font-weight="800" font-size="14" fill="#f08a24">${t}</text>`).join('')+fig(640,{suit:'#f08a24',hair:'#ffd34d',shades:true,hold:HOLD.phone,arm:'wave',tie:'#2c6fd1'})+`<path d="M760 128 L790 112 L790 132 Z" fill="#f08a24" stroke="#000" stroke-width="2"/>`,
+ hacker:()=>wall('#1d222b','#0f1318')+floor('#0b0e12')+desk(380,390,'#2a2f38')+[440,540,640].map((x,i)=>`<rect x="${x-40}" y="34" width="80" height="56" rx="3" fill="#000" stroke="#555" stroke-width="3"/>${[0,1,2,3,4].map(k=>`<rect class="flick" style="animation-delay:${(i*5+k)*0.17}s" x="${x-34}" y="${40+k*9}" width="${20+((i*7+k*13)%44)}" height="4" fill="#3dff7a"/>`).join('')}`).join('')+`<rect x="0" y="0" width="860" height="150" fill="rgba(61,255,122,.05)"/>`+fig(290,{suit:'#333a45',noTie:true,extra:ACC.hood,shades:true,hold:HOLD.mug,arm:'gest',skin:'#e8b88f'})+[0,1,2].map(i=>`<rect x="790" y="${118-i*9}" width="56" height="9" fill="#c9773a" stroke="#000" stroke-width="1.5"/>`).join(''),
+ market:()=>wall('#d4efe9','#b2e0d4')+floor('#1f6f66')+`<defs><clipPath id="tk"><rect x="34" y="18" width="412" height="26"/></clipPath></defs><rect x="30" y="14" width="420" height="34" fill="#000" stroke="#555" stroke-width="3"/><g clip-path="url(#tk)"><text class="tick2" x="40" y="37" font-family="Nunito" font-weight="800" font-size="15" fill="#ffc83d">▲ HOROR +12%   ▼ ROMANSA −3%   ▲ ANIME +7%   ▼ DOKUMENTARCI −1%   ▲ KULINARSTVO +9%   ▲ B-FILMOVI +40%</text></g>`+[[500,104],[548,104],[524,72]].map(([x,y])=>`<g class="spin"><circle cx="${x}" cy="${y}" r="22" fill="#333" stroke="#000" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="#ccc"/>${[0,1,2,3].map(k=>`<circle cx="${x+12*Math.cos(k*1.57)}" cy="${y+12*Math.sin(k*1.57)}" r="4" fill="#777"/>`).join('')}</g>`).join('')+fig(700,{suit:'#2a9d8f',hair:'#5a3a1a',arm:'wave',hold:HOLD.paper,tie:'#e2463b'})+`<rect class="float" x="770" y="70" width="18" height="22" fill="#fff" stroke="#000"/><rect class="float" style="animation-delay:1.2s" x="620" y="60" width="18" height="22" fill="#fff" stroke="#000"/>`,
+ legal:()=>wall('#efe1cf','#e0c9a8')+floor('#6b4e36')+`<rect x="30" y="14" width="230" height="116" fill="#6b4e36" stroke="#000" stroke-width="3"/>${[20,56,92].map(y=>[...Array(11)].map((_,k)=>`<rect x="${38+k*20}" y="${y}" width="16" height="30" fill="${['#c0392b','#2c6fd1','#2fae6a','#c9a227','#7b3fe4'][(k+y)%5]}" stroke="#000" stroke-width="1"/>`).join('')).join('')}<rect x="345" y="40" width="6" height="88" fill="#c9a227" stroke="#000"/><rect x="326" y="124" width="44" height="6" fill="#c9a227" stroke="#000"/><g class="tilt"><rect x="300" y="38" width="96" height="5" fill="#c9a227" stroke="#000"/><path d="M300 43 l-12 26 h24z M396 43 l-12 26 h24z" fill="none" stroke="#000" stroke-width="1.5"/><ellipse cx="300" cy="70" rx="14" ry="4" fill="#c9a227" stroke="#000"/><ellipse cx="396" cy="70" rx="14" ry="4" fill="#c9a227" stroke="#000"/></g>`+fig(620,{suit:'#8d6e4a',hair:'#999',bald:true,glasses:true,noTie:true,top:ACC.bowtie,arm:'gest',hold:HOLD.paper})+desk(680,150,'#5a3a20')+[0,1,2,3].map(i=>`<rect x="${720+i*2}" y="${86-i*4}" width="40" height="5" fill="#fff" stroke="#000"/>`).join(''),
+ studio:()=>wall('#2b2440','#17122a')+floor('#3a3350')+`<polygon class="flicker" points="760,0 800,0 900,128 560,128" fill="rgba(255,240,180,.22)"/><rect x="740" y="0" width="80" height="14" fill="#555" stroke="#000" stroke-width="2"/><line x1="230" y1="84" x2="200" y2="128" stroke="#999" stroke-width="4"/><line x1="230" y1="84" x2="260" y2="128" stroke="#999" stroke-width="4"/><line x1="230" y1="84" x2="230" y2="128" stroke="#999" stroke-width="4"/><rect x="196" y="56" width="70" height="32" rx="5" fill="#222" stroke="#000" stroke-width="3"/><rect x="266" y="62" width="20" height="20" fill="#444" stroke="#000" stroke-width="2"/><circle cx="286" cy="72" r="9" fill="#5ab0ff" stroke="#000" stroke-width="2"/><g class="spin"><circle cx="212" cy="40" r="15" fill="#333" stroke="#000" stroke-width="2"/><circle cx="212" cy="40" r="4" fill="#999"/></g><g class="spin"><circle cx="248" cy="40" r="15" fill="#333" stroke="#000" stroke-width="2"/><circle cx="248" cy="40" r="4" fill="#999"/></g><rect x="360" y="96" width="60" height="34" fill="#111" stroke="#fff" stroke-width="2"/>${label(390,120,'SCENA 1',0,'#fff',11)}<g class="clap"><rect x="360" y="84" width="60" height="12" fill="#fff" stroke="#000" stroke-width="2"/>${[0,1,2].map(k=>`<rect x="${366+k*18}" y="84" width="9" height="12" fill="#111"/>`).join('')}</g><rect x="470" y="98" width="46" height="6" fill="#8a5a3a"/><line x1="476" y1="104" x2="470" y2="128" stroke="#8a5a3a" stroke-width="4"/><line x1="510" y1="104" x2="516" y2="128" stroke="#8a5a3a" stroke-width="4"/><rect x="470" y="70" width="46" height="24" fill="#c9a227" stroke="#000" stroke-width="2"/>${label(493,87,'REŽISER',0,'#000',10)}`+fig(640,{suit:'#222',noTie:true,hair:'#3b2a1a',top:ACC.beret,hold:HOLD.mega,arm:'wave'}),
+ canteen:()=>wall('#f6e6c8','#ebd09e')+floor('#a0522d')+`<rect x="40" y="16" width="210" height="88" fill="#244a34" stroke="#6b4e36" stroke-width="6"/><text x="56" y="44" font-family="Nunito" font-weight="800" font-size="14" fill="#fff">KAFA ......... 50 €</text><text x="56" y="66" font-family="Nunito" font-weight="800" font-size="14" fill="#fff">ČAJ ........... 45 €</text><text x="56" y="88" font-family="Nunito" font-weight="800" font-size="14" fill="#ffc83d">TRAČ ...... gratis</text>`+fig(580,{suit:'#e9967a',dress:true,top:ACC.scarf,extra:ACC.apron,hair:'#5a3a1a',arm:'wave'})+`<rect x="440" y="92" width="400" height="38" fill="#d9b48a" stroke="#000" stroke-width="3"/><rect x="740" y="44" width="56" height="50" rx="4" fill="#888" stroke="#000" stroke-width="3"/><rect x="750" y="52" width="36" height="12" fill="#3dff7a"/><rect x="760" y="76" width="16" height="14" fill="#fff" stroke="#000" stroke-width="1.5"/>${[0,1,2].map(i=>`<path class="steam" style="animation-delay:${i*0.6}s" d="M${762+i*6} 40 q-6 -8 0 -16 q6 -8 0 -16" stroke="#fff" stroke-width="3" fill="none"/>`).join('')}<rect x="480" y="80" width="14" height="13" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="680" y="80" width="14" height="13" fill="#fff" stroke="#000" stroke-width="1.5"/>`,
+ office:()=>wall('#dbe5f8','#c0d0ef')+floor('#3d5a98')+win(30,250)+`<rect x="320" y="24" width="90" height="60" fill="#fff" stroke="#5a4632" stroke-width="4"/><polyline points="330,74 350,62 368,66 386,44 400,36" fill="none" stroke="#2fae6a" stroke-width="4"/>`+fig(540,{suit:'#2c6fd1',hair:'#3b2a1a',arm:'gest'})+desk(610,220,'#5a3a20')+`<rect x="760" y="60" width="50" height="34" rx="3" fill="#222" stroke="#000" stroke-width="2"/><rect x="764" y="64" width="42" height="24" fill="#5ab0ff"/><g class="${S&&S.call?'ringph':''}"><rect x="660" y="80" width="44" height="16" rx="4" fill="#c62828" stroke="#000" stroke-width="2"/><path d="M656 80 q26 -18 52 0 l-6 6 q-20 -10 -40 0z" fill="#e2463b" stroke="#000" stroke-width="2"/></g>${S&&S.call?`<g class="float">${label(682,58,'RRRING!',0,'#c62828',16)}</g>`:''}<text x="640" y="90" font-size="18">🏆</text>`,
+ investor:()=>wall('#f5d3e6','#e9aecd')+floor('#7a2a55')+`<defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#ff5c9a"/></linearGradient></defs>${win(30,140,'url(#sun)')}${win(190,140,'url(#sun)')}<g class="swing"><line x1="430" y1="0" x2="430" y2="18" stroke="#c9a227" stroke-width="3"/><path d="M400 18 h60 l-10 18 h-40z" fill="#ffe9a8" stroke="#c9a227" stroke-width="2"/>${[408,422,438,452].map(x=>`<circle cx="${x}" cy="42" r="3" fill="#fff8d0"/>`).join('')}</g>`+fig(560,{suit:'#e75aa7',hair:'#f4c542',long:true,dress:true,hold:HOLD.glass,arm:'gest'})+`<rect x="660" y="92" width="120" height="8" rx="3" fill="#fff" stroke="#000" stroke-width="2"/><line x1="720" y1="100" x2="720" y2="128" stroke="#000" stroke-width="4"/><rect x="690" y="62" width="12" height="30" rx="3" fill="#2f5a2f" stroke="#000" stroke-width="2"/><path d="M736 76 h12 l-6 14z" fill="#ffe9a8" stroke="#000"/>`+[0,1,2].map(i=>`<text class="float" style="animation-delay:${i*0.8}s" x="${590+i*22}" y="60" font-size="16">💗</text>`).join(''),
+ servers:()=>wall('#2f3a40','#20292e')+floor('#1a2226')+[...Array(6)].map((_,i)=>{const x=30+i*95;return `<rect x="${x}" y="18" width="82" height="110" fill="#11171a" stroke="#4a6670" stroke-width="3"/>${[...Array(8)].map((_,k)=>`<rect x="${x+8}" y="${26+k*12}" width="50" height="7" fill="#222b30"/><rect class="led" style="animation-delay:${((i*8+k)*0.37)%2}s" x="${x+64}" y="${27+k*12}" width="6" height="5" fill="${['#3dff7a','#5ab0ff','#3dff7a','#ffc83d'][(i+k)%4]}"/>`).join('')}`}).join('')+fig(720,{suit:'#4a6670',noTie:true,glasses:true,hair:'#222',hold:HOLD.mug,arm:'gest'}),
+ cancel:()=>wall('#f2d4d4','#e5aeae')+floor('#6b1e1e')+`<g class="snipA"><path d="M150 70 L300 52 L300 62 Z" fill="#ccd" stroke="#000" stroke-width="3"/><circle cx="118" cy="54" r="22" fill="none" stroke="#9b2c2c" stroke-width="9"/></g><g class="snipB"><path d="M150 70 L300 88 L300 78 Z" fill="#ccd" stroke="#000" stroke-width="3"/><circle cx="118" cy="92" r="22" fill="none" stroke="#9b2c2c" stroke-width="9"/></g><circle cx="150" cy="70" r="6" fill="#333"/><rect x="350" y="76" width="90" height="52" fill="#555" stroke="#000" stroke-width="3"/><rect x="360" y="70" width="70" height="8" fill="#222"/>${[0,1,2,3].map(i=>`<rect class="fall" style="animation-delay:${i*0.4}s" x="${368+i*16}" y="40" width="8" height="30" fill="#fff" stroke="#000" stroke-width="1"/>`).join('')}<g class="stamp"><rect x="470" y="30" width="150" height="40" rx="6" fill="none" stroke="#c62828" stroke-width="5" transform="rotate(-10 545 50)"/><text x="545" y="58" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="24" fill="#c62828" transform="rotate(-10 545 50)">OTKAZANO</text></g><g class="bob"><line x1="720" y1="22" x2="720" y2="8" stroke="#000" stroke-width="3"/><circle class="led" cx="720" cy="7" r="5" fill="#e2463b"/><rect x="684" y="22" width="72" height="54" rx="10" fill="#b0b8c4" stroke="#000" stroke-width="3"/><rect class="led" x="698" y="38" width="14" height="10" fill="#e2463b"/><rect class="led" style="animation-delay:.3s" x="728" y="38" width="14" height="10" fill="#e2463b"/><rect x="700" y="56" width="40" height="8" fill="#333"/><rect x="676" y="78" width="88" height="50" rx="8" fill="#9aa3af" stroke="#000" stroke-width="3"/><rect x="690" y="88" width="60" height="24" fill="#111"/>${label(720,105,'OTKAŽI',0,'#3dff7a',12)}</g>`};
+const roomArt=id=>ROOM_ART[id]?`<svg viewBox="0 0 860 150" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ilustracija prostorije">${ROOM_ART[id]()}</svg>`:'';
+
 /* ---------------- BUILDING / CANVAS ---------------- */
 const cv=$('#cv'),ctx=cv.getContext('2d');
 const W=960,H=664,ROOF=50,FH=84,NF=7,LX=480;
@@ -434,7 +592,10 @@ const P={floor:0,x:130,state:'idle',tgt:null,dir:1,ph:0};
 const NPCS=[
  {name:'Rex',col:'#e2463b',hair:'#222',floors:[1,2,3,4,6,0],floor:3,x:620,tx:620,t:2,a:1,st:'idle'},
  {name:'Klara',col:'#2fae6a',hair:'#c0392b',floors:[1,2,3,0,4],floor:2,x:380,tx:380,t:1,a:1,st:'idle'},
- {name:'Valentina',col:'#e75aa7',hair:'#f4c542',floors:[5,0,4],floor:5,x:820,tx:820,t:3,a:1,st:'idle',dress:true}];
+ {name:'Valentina',col:'#e75aa7',hair:'#f4c542',floors:[5,0,4],floor:5,x:820,tx:820,t:3,a:1,st:'idle',dress:true},
+ {name:'Domar Pero',col:'#6d7b3a',hair:'#888',floors:[0,1,2,3,4,5,6],floor:0,x:600,tx:600,t:4,a:1,st:'idle',acc:'mop'},
+ {name:'Kurir',col:'#f0a020',hair:'#222',floors:[0,3,4,5,6],floor:4,x:150,tx:150,t:2,a:1,st:'idle',acc:'box'}];
+const SAY={Rex:['Kupiću ovu zgradu!','Sadržaj, sadržaj!','Gdje mi je cigara?'],Klara:['Još jedan rijaliti?','Bezdan zove…','Slatki startap!'],Valentina:['Gdje mi je poklon?','Ćao, direktore!','Volim premijere.'],'Domar Pero':['Ne gazi, mokro je!','Opet lift…','Ko je prosuo kafu?'],Kurir:['Paket za Studio!','Potpis, molim.','Hitna dostava!']};
 let hover=null;
 
 function updLift(dt){
@@ -442,7 +603,7 @@ function updLift(dt){
  if(Math.abs(lift.pos-lift.target)>0.001){
   if(lift.door>0)lift.door=Math.max(0,lift.door-dt*3);
   else{const d=lift.target-lift.pos,st=dt*2.8;lift.pos=Math.abs(d)<=st?lift.target:lift.pos+Math.sign(d)*st}
- }else{lift.door=Math.min(1,lift.door+dt*3);if(lift.door>=1)lift.target=null}
+ }else{lift.door=Math.min(1,lift.door+dt*3);if(lift.door>=1){lift.target=null;if(P.state==='wait'||P.state==='inLift')sfx('ding')}}
 }
 const liftAt=f=>Math.abs(lift.pos-f)<0.001&&lift.door>=1;
 function walk(tx,dt){const d=tx-P.x,st=175*dt;P.dir=Math.sign(d)||P.dir;P.x=Math.abs(d)<=st?tx:P.x+Math.sign(d)*st;P.ph+=dt*11;return Math.abs(d)<=st}
@@ -460,7 +621,8 @@ function updPlayer(dt){
   else{P.tgt=null;P.state='idle';if(t.room)openRoom(t.room)}}
 }
 function updNpc(n,dt){
- if(n.st==='walk'){const d=n.tx-n.x,st=110*dt;n.dir=Math.sign(d)||1;n.x=Math.abs(d)<=st?n.tx:n.x+Math.sign(d)*st;n.ph=(n.ph||0)+dt*10;if(Math.abs(d)<=st){n.st=n.leaving?'fade':'idle';n.t=rnd(1.5,5)}}
+ if(n.st==='walk'){const d=n.tx-n.x,st=110*dt;n.dir=Math.sign(d)||1;n.x=Math.abs(d)<=st?n.tx:n.x+Math.sign(d)*st;n.ph=(n.ph||0)+dt*10;if(Math.abs(d)<=st){n.st=n.leaving?'fade':'idle';n.t=rnd(1.5,5);if(!n.leaving&&Math.random()<0.35){n.say=pick(SAY[n.name]||['…']);n.sayT=2.6}}}
+ if(n.sayT>0)n.sayT-=dt;
  else if(n.st==='idle'){n.t-=dt;if(n.t<=0){if(Math.random()<0.4){n.leaving=true;n.tx=LX}else{n.tx=rnd(90,870);if(Math.abs(n.tx-LX)<50)n.tx+=120}n.st='walk'}}
  else if(n.st==='fade'){n.a-=dt*2;if(n.a<=0){n.a=0;n.floor=pick(n.floors);n.x=LX;n.leaving=false;n.st='appear'}}
  else if(n.st==='appear'){n.a+=dt*2;if(n.a>=1){n.a=1;n.st='walk';n.tx=rnd(90,870);if(Math.abs(n.tx-LX)<50)n.tx+=120}}
@@ -472,9 +634,10 @@ function skyCol(){
 }
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function person(x,y,o){
- const sw=o.walking?Math.sin(o.ph)*6:0;
+ const sw=o.walking?Math.sin(o.ph)*6:0,tt=performance.now()/1000,sd=o.seed||0;
  ctx.save();ctx.globalAlpha=o.a??1;
  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(x,y+1,12,3.5,0,0,7);ctx.fill();
+ y-=o.walking?Math.abs(Math.sin(o.ph))*1.6:Math.sin(tt*2.2+sd)*0.7;
  ctx.strokeStyle='#2a2233';ctx.lineWidth=5;ctx.lineCap='round';
  ctx.beginPath();ctx.moveTo(x-3,y-16);ctx.lineTo(x-3+sw,y-2);ctx.moveTo(x+3,y-16);ctx.lineTo(x+3-sw,y-2);ctx.stroke();
  ctx.fillStyle='#111';ctx.fillRect(x-6+sw,y-3,7,3);ctx.fillRect(x-1-sw,y-3,7,3);
@@ -484,7 +647,10 @@ function person(x,y,o){
  ctx.fillStyle='#f5c9a0';ctx.beginPath();ctx.arc(x,y-46,8.5,0,7);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.stroke();
  ctx.fillStyle=o.hair;ctx.beginPath();ctx.arc(x,y-49,8.5,Math.PI*1.05,Math.PI*1.95);ctx.fill();
  if(o.dress){ctx.fillRect(x-9,y-50,3,12);ctx.fillRect(x+6,y-50,3,12)}
- ctx.fillStyle='#000';ctx.fillRect(x+(o.dir>0?2:-4),y-47,2,2.5);
+ ctx.fillStyle='#000';if((tt+sd)%3.7<0.14)ctx.fillRect(x+(o.dir>0?1:-5),y-46,4,1);else ctx.fillRect(x+(o.dir>0?2:-4),y-47,2,2.5);
+ if(o.acc==='mop'){ctx.strokeStyle='#8a5a3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+12,y-30);ctx.lineTo(x+20+sw,y-1);ctx.stroke();ctx.fillStyle='#ddd';ctx.fillRect(x+14+sw,y-4,14,5)}
+ if(o.acc==='box'){ctx.fillStyle='#c9773a';ctx.fillRect(x-9,y-34,18,13);ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.strokeRect(x-9,y-34,18,13);ctx.fillStyle='#ffe';ctx.fillRect(x-2,y-34,4,13)}
+ if(o.say){ctx.font='700 11px Nunito,sans-serif';ctx.textAlign='center';const bw=ctx.measureText(o.say).width+14;ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=2;rr(x-bw/2,y-92,bw,18,8);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x-4,y-74);ctx.lineTo(x,y-68);ctx.lineTo(x+4,y-74);ctx.fill();ctx.fillStyle='#000';ctx.fillText(o.say,x,y-79)}
  if(o.label){ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';const w=ctx.measureText(o.label).width+8;ctx.fillStyle='rgba(0,0,0,.65)';rr(x-w/2,y-70,w,13,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(o.label,x,y-60)}
  ctx.restore();
 }
@@ -499,6 +665,7 @@ function drawFloor(f){
  ctx.fillStyle='#b8693c';ctx.fillRect(388,y+FH-26,16,16);ctx.fillStyle='#3f9b4c';ctx.beginPath();ctx.arc(396,y+FH-32,10,0,7);ctx.arc(390,y+FH-40,7,0,7);ctx.arc(402,y+FH-41,7,0,7);ctx.fill();
  ctx.fillStyle='#fff';ctx.fillRect(560,y+24,36,26);ctx.strokeStyle='#5a4632';ctx.lineWidth=3;ctx.strokeRect(560,y+24,36,26);ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(['🏆','📊','🎭','📽️','🎬','📈','⚡'][f],578,y+43);
  ctx.font='800 11px Nunito,sans-serif';ctx.fillStyle='rgba(0,0,0,.5)';ctx.textAlign='left';ctx.fillText(f+' · '+FLOOR_NAMES[f],LX+44,y+16);
+ if(f===5&&S&&S.call){const b=Math.sin(performance.now()/90)*3;ctx.font='800 13px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle='#c62828';ctx.lineWidth=3;rr(300,y+28+b,76,22,10);ctx.fill();ctx.stroke();ctx.fillStyle='#c62828';ctx.fillText('📞 RRING!',338,y+44+b)}
  ROOMS.filter(r=>r.f===f).forEach(r=>{
   const dx=r.x-26,dy=y+22,hv=hover===r.id;
   ctx.fillStyle='#3b2f2a';ctx.fillRect(dx-5,dy-3,62,55);
@@ -528,7 +695,7 @@ function draw(){
  if(P.state==='inLift')person(LX,cy+FH-28,{col:'#2c6fd1',hair:'#3b2a1a',dir:1,label:'TI'});
  const dw=32*(1-lift.door);ctx.fillStyle='#c9a24a';ctx.fillRect(LX-32,cy,dw,FH-26);ctx.fillRect(LX+32-dw,cy,dw,FH-26);
  if(dw>2){ctx.strokeStyle='#8a6a1e';ctx.lineWidth=1;ctx.strokeRect(LX-32,cy,dw,FH-26);ctx.strokeRect(LX+32-dw,cy,dw,FH-26)}
- NPCS.forEach(n=>{if(n.a>0)person(n.x,feet(n.floor),{col:n.col,hair:n.hair,dir:n.dir||1,walking:n.st==='walk',ph:n.ph||0,a:n.a,dress:n.dress,label:n.name,tie:'#fff'})});
+ NPCS.forEach(n=>{if(n.a>0)person(n.x,feet(n.floor),{col:n.col,hair:n.hair,dir:n.dir||1,walking:n.st==='walk',ph:n.ph||0,a:n.a,dress:n.dress,label:n.name,tie:'#fff',acc:n.acc,seed:n.x%7,say:n.sayT>0?n.say:null})});
  if(P.state!=='inLift')person(P.x,feet(P.floor),{col:'#2c6fd1',hair:'#3b2a1a',dir:P.dir,walking:P.state==='walk',ph:P.ph,label:'TI'});
  ctx.fillStyle='#5d5a66';ctx.fillRect(0,H-26,W,26);ctx.fillStyle='#3d3a44';ctx.fillRect(0,H-12,W,12);ctx.fillStyle='#ffc83d';for(let x=0;x<W;x+=60)ctx.fillRect(x,H-7,30,2);
 }
@@ -552,7 +719,7 @@ function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;
  const open=!$('#modal').classList.contains('hidden');
  if(S&&!S.over){
-  if(!open){updLift(dt*speed);for(let i=0;i<speed;i++)updPlayer(dt);NPCS.forEach(n=>updNpc(n,dt));S.min+=dt*4*speed;if(S.min>=1200){S.min=1200;endDay()}}
+  if(!open){phoneTick(dt);if(P.state==='walk'){AU.stepT-=dt*speed;if(AU.stepT<=0){AU.stepT=0.3;sfx('step')}}updLift(dt*speed);for(let i=0;i<speed;i++)updPlayer(dt);NPCS.forEach(n=>updNpc(n,dt));S.min+=dt*4*speed;if(S.min>=1200){S.min=1200;endDay()}}
  }
  draw();hudT-=dt;if(hudT<=0){hudT=0.2;if(S)hud()}
  requestAnimationFrame(loop);
@@ -561,10 +728,17 @@ function hud(){
  $('#hLogo').textContent=S.name;$('#hMoney').textContent=eur(S.money);$('#hMoney').style.color=S.money<0?'#ff6b6b':'';
  $('#hSubs').textContent=fmt(S.subs);$('#hRep').textContent=Math.round(S.rep);
  $('#hAff').textContent=Math.round(S.aff)+'/100';
+ $('#hCall').classList.toggle('hidden',!S.call);
  const m=Math.floor(S.min);$('#hTime').textContent=`Dan ${S.day} · ${DAYS[(S.day-1)%7]} · ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
 }
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
 document.querySelector('[data-sp="1"]').classList.add('on');
+function audBtns(){$('#bMus').classList.toggle('off',!AU.music);$('#bSfx').classList.toggle('off',!AU.sound)}
+audBtns();
+$('#bMus').onclick=()=>{auInit();AU.music=!AU.music;if(AU.mus)AU.mus.gain.value=AU.music?0.16:0;auSave();audBtns()};
+$('#bSfx').onclick=()=>{auInit();AU.sound=!AU.sound;if(AU.sfx)AU.sfx.gain.value=AU.sound?0.5:0;auSave();audBtns()};
+document.addEventListener('pointerdown',auInit);
+document.addEventListener('click',e=>{if(e.target.closest('.btn,.mini,.x'))sfx('click');else if(e.target.closest('.pick,.slot'))sfx('pick')});
 $('#bEnd').onclick=()=>{if(S&&!S.over&&$('#modal').classList.contains('hidden')){S.min=1200;endDay()}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur&&cur!=='report'&&cur!=='intro'&&cur!=='end')closeModal()});
 
@@ -573,12 +747,12 @@ function modal(kind,col,art,title,sub,body,closeLabel){
  cur=kind;
  $('#mh').style.background=col;
  $('#mh').innerHTML=`<div class="art">${art}</div><div><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div>${closeLabel?`<button class="x" id="mx">${closeLabel}</button>`:''}`;
- $('#mb').innerHTML=body;$('#modal').classList.remove('hidden');
+ $('#mart').innerHTML='';$('#mb').innerHTML=body;$('#modal').classList.remove('hidden');
  const x=$('#mx');if(x)x.onclick=closeModal;
 }
 function closeModal(){$('#modal').classList.add('hidden');if(cur&&RM[cur])P.x=RM[cur].x;cur=null;hud()}
-function openRoom(id){const r=RM[id];const v=VIEWS[id]();modal(id,r.col,r.e,r.label,v.sub,v.html,'Izađi');if(v.after)v.after()}
-function refresh(){if(cur&&RM[cur]){const sc=$('#mb').scrollTop;const v=VIEWS[cur]();$('#mb').innerHTML=v.html;if(v.after)v.after();$('#mb').scrollTop=sc}hud()}
+function openRoom(id){const r=RM[id];const v=VIEWS[id]();modal(id,r.col,r.e,r.label,v.sub,v.html,'Izađi');$('#mart').innerHTML=roomArt(id);sfx('door');if(v.after)v.after()}
+function refresh(){if(cur&&RM[cur]){const sc=$('#mb').scrollTop;const v=VIEWS[cur]();$('#mb').innerHTML=v.html;if(v.after)v.after();$('#mb').scrollTop=sc;if(cur==='office')$('#mart').innerHTML=roomArt('office')}hud()}
 const qbar=q=>`<div class="qb" title="Kvalitet ${q}"><i style="width:${q}%"></i></div>`;
 const trendTag=g=>{const t=S.trends[g];return `<span class="pill ${t>=1.15?'up':t<=0.85?'dn':''}">${t>=1.15?'▲':t<=0.85?'▼':'•'} trend ×${t.toFixed(2)}</span>`};
 const gname=g=>`${GM[g].e} ${GM[g].n}`;
@@ -590,6 +764,7 @@ const VIEWS={
   const att=attractOf(S.catalog,S.featured,S.trends);
   const slot=k=>`<div class="card"><div class="t">Preporuka #${k+1}${k===0?' (naslovna)':''}</div><select data-slot="${k}"><option value="">— prazno —</option>${lv.map(i=>`<option value="${i.id}" ${S.featured[k]===i.id?'selected':''}>${esc(i.title)} · ${GM[i.genre].e} · privlačnost ${appeal(i,S.trends).toFixed(2)}</option>`).join('')}</select></div>`;
   return{sub:'„Algoritam je samo tabela sa samopouzdanjem.”',html:`
+   <h3>☎️ Telefon</h3>${phoneHtml()}
    <h3>Preporuke sedmice (algoritam)</h3>
    <div class="note">Tri naslova koja guraš gledaocima. Istaknuti naslovi privlače najviše pretplatnika, ali se brže „troše” (svježina pada). Trenutna privlačnost servisa: <b>${att.toFixed(2)}</b></div>
    <div class="grid" style="margin-top:8px">${[0,1,2].map(slot).join('')}</div>
@@ -631,7 +806,7 @@ const VIEWS={
   if(st===1){
    body=`<h3>Režiser</h3><div class="grid">${S.dirPool.map(i=>{const d=DIRECTORS[i];return pickCard(sf.d===i,`A.sfs('d',${i})`,`<div class="t">${d.n}</div><div class="m">Vještina ${d.s} · ${gname(d.g)}${d.g===g?' <b class="up">✔ njegov žanr</b>':''}</div><div class="m"><i>${d.q}</i></div><b>${eur(d.fee)}</b>`)}).join('')}</div>
    <h3>Scenarista</h3><div class="grid">${S.wrPool.map(i=>{const w=WRITERS[i];return pickCard(sf.w===i,`A.sfs('w',${i})`,`<div class="t">${w.n}</div><div class="m">Vještina ${w.s}</div><div class="m"><i>${w.q}</i></div><b>${eur(w.fee)}</b>`)}).join('')}</div>
-   <h3>Glavna uloga</h3><div class="grid">${S.actPool.map(i=>{const a=ACTORS[i],fit=a.g.includes(g)?'<b class="up">✔ odgovara žanru</b>':a.g.length?'<b class="dn">✖ nije njegov žanr</b>':'neutralno';return pickCard(sf.a===i,`A.sfs('a',${i})`,`<div class="t">${a.n}</div><div class="m">Gluma ${a.s} · zvijezda ${'★'.repeat(Math.round(a.star*5))||'—'}</div><div class="m">${fit}</div><div class="m"><i>${a.q}</i></div><b>${eur(a.fee*(ser?1.5:1))}</b>`)}).join('')}</div>`}
+   <h3>Glavna uloga</h3><div class="grid">${S.actPool.map(i=>{const a=ACTORS[i],fit=a.g.includes(g)?'<b class="up">✔ odgovara žanru</b>':a.g.length?'<b class="dn">✖ nije njegov žanr</b>':'neutralno';return pickCard(sf.a===i,`A.sfs('a',${i})`,`<div class="t">${a.n}</div><div class="m">Gluma ${a.s} · zvijezda ${'★'.repeat(Math.round(a.star*5))||'—'}</div><div class="m">${fit}</div><div class="m"><i>${a.q}</i></div><b>${eur(a.fee*(ser?1.5:1)*(S.actorDisc||1))}</b>${S.actorDisc?' <span class="pill up">−40%</span>':''}`)}).join('')}</div>`}
   if(st===2)body=`<h3>Lokacija snimanja</h3><div class="grid sm">${LOCS.map(l=>pickCard(sf.loc===l.id,`A.sfs('loc','${l.id}')`,`<div style="font-size:30px">${l.e}</div><div class="t">${l.n}</div>${fitPill(fv(l.f,g),true)}<b>${eur(l.cost*(ser?1.5:1))}</b>`)).join('')}</div>`;
   if(st===3){
    const slotName=i=>i===0?'Uvod 🪝':i===n-1?'Vrhunac 🏔️':'Scena '+(i+1);
@@ -781,7 +956,7 @@ function studioCalc(){
  const q=4+comps.reduce((s,[,c,wt])=>s+c*wt,0)+(S.starToken?8:0)+(['cook','reality'].includes(g)?3:0);
  const combo=COMBOS.find(c=>c.g===g&&Object.entries(c.need).every(([k,v])=>k==='scene'?sf.scenes.includes(v):k==='prop'?sf.props.includes(v):sf[k]===v))||null;
  const days=Math.round([5,7,9][sf.lvl]+(ser?sf.eps*0.6:0)+fl.length*0.3),sm=ser?sf.eps/4:1;
- const cost=d.fee+w.fee+a.fee*(ser?1.5:1)+loc.cost*(ser?1.5:1)+fl.reduce((s,x)=>s+x.cost,0)*sm+sf.props.reduce((s,id)=>s+byId(PROPS,id).cost,0)+mu.cost+vx.cost*(ser?1.3:1)+CREW[sf.lvl]*days;
+ const cost=d.fee+w.fee+a.fee*(ser?1.5:1)*(S.actorDisc||1)+loc.cost*(ser?1.5:1)+fl.reduce((s,x)=>s+x.cost,0)*sm+sf.props.reduce((s,id)=>s+byId(PROPS,id).cost,0)+mu.cost+vx.cost*(ser?1.3:1)+CREW[sf.lvl]*days;
  return{cost:Math.round(cost/500)*500,days,comps,q,combo,hype:a.star*0.6+(mu.hype||0),empty};
 }
 function drawChart(){
@@ -818,7 +993,7 @@ const A=window.A={
   else toast(`🎬 Klapa! Snimanje „${t}” je počelo.`);
   S.productions.push({id:uid++,title:t,genre:sf.g,type:sf.fmt,eps:sf.fmt==='film'?1:sf.eps,q:Math.round(clamp(q,5,100)),daysLeft:c.days,total:c.days,cost:c.cost,dir:d.n,actor:ACTORS[sf.a].n,season:1,hype,dil:ri(1,2),dilemma:null,combo:c.combo?c.combo.n:null});
   if(S.whim&&S.whim.type==='original'&&S.whim.g===sf.g)whimDone();
-  addNews(`🎬 Počelo snimanje: „${t}”. ${d.n}: „${d.q}”`);sf.step=0;sf.scenes=sf.scenes.map(()=>null);sf.props=[];spend(60);refresh()},
+  addNews(`🎬 Počelo snimanje: „${t}”. ${d.n}: „${d.q}”`);sfx('clap');S.actorDisc=null;sf.step=0;sf.scenes=sf.scenes.map(()=>null);sf.props=[];spend(60);refresh()},
  dil(pid,ch){const p=S.productions.find(x=>x.id===pid);if(!p||!p.dilemma)return;const d=DILEMMAS[p.dilemma.i];const msg=(ch?d.b:d.a)[1](p);p.q=clamp(Math.round(p.q),5,100);p.dilemma=null;toast(msg);spend(15);refresh()},
  mk(kind){const it=S.catalog.find(i=>i.id===S.mkSel);if(!it)return;
   if(kind==='trailer'){if(!pay(8000))return;it.hype+=0.3;toast('Trejler objavljen. „Ove jeseni…”')}
@@ -870,6 +1045,7 @@ const A=window.A={
   if(S.whim&&S.whim.type==='gift'&&S.whim.gift===id)whimDone();spend(15);refresh()},
  chat(){if(S.chatted)return;S.chatted=true;S.aff=clamp(S.aff+1,0,100);spend(20);
   toast(pick(['„Jesi li gledao novi dokumentarac o kriptu? Ja sam ga finansirala.”','„Moj horoskop kaže da investiram u rijalitije.”','„Volim muškarce koji imaju plan. I servere.”','„Rex mi je poslao cvijeće. Kičasto.”']));refresh()},
+ answer(i){const c=callDef();if(!c)return;const m=c.o[i][1](S.call.d);S.call=null;S.money=Math.round(S.money);toast(m);addNews(`☎️ ${c.who}: ${m}`);spend(15);refresh()},
  inject(){if(S.injectCD>0)return;spend(30);
   if(S.aff<30){S.aff=clamp(S.aff-3,0,100);toast('Valentina: „Novac? Za tebe? Ha!” (−3)');refresh();return}
   const m=Math.round(S.aff*1500/1000)*1000;S.money+=m;S.aff-=20;S.injectCD=7;addNews(`💎 Valentina uložila ${eur(m)} u ${S.name}.`);toast(`+${eur(m)}! „Ne razočaraj me.”`);refresh()},
@@ -878,10 +1054,11 @@ const A=window.A={
 
 /* ---------------- REPORT / INTRO / END ---------------- */
 function showReport(L,s0,m0){
- if(S.over){modal('end','#9b2c2c','💸','Bankrot!','Tvoj servis je otkazan nakon prve sezone. Ironično.',`<p>Dug je prešao 150.000 €, a Valentina se nije javila na telefon.</p><p>Preživio si <b>${S.day-1}</b> dana, sa najviše <b>${fmt(Math.max(...S.history.map(h=>h.p)))}</b> pretplatnika.</p><button class="btn p" id="again">Nova igra</button>`);$('#again').onclick=()=>showIntro(true);return}
+ if(S.over){modal('end','#9b2c2c','💸','Bankrot!','Tvoj servis je otkazan nakon prve sezone. Ironično.',`<p>Dug je prešao 150.000 €, a Valentina se nije javila na telefon.</p><p>Preživio si <b>${S.day-1}</b> dana, sa najviše <b>${fmt(Math.max(...S.history.map(h=>h.p)))}</b> pretplatnika.</p><button class="btn p" id="again">Nova igra</button>`);$('#again').onclick=()=>showIntro(true);sfx('bad');return}
  const ds=S.subs-s0,dm=S.money-m0;
  const win=!S.won&&S.subs>=600000&&S.rivals.every(r=>S.subs>r.subs);
  if(win)S.won=true;
+ sfx(win?'win':'jingle');
  modal('report','#3d5a98','🌅',`Jutarnji izvještaj · Dan ${S.day}`,`${DAYS[(S.day-1)%7]} · kafa je hladna, brojke su tople`,`
   ${win?'<div class="note" style="background:#fff2b3;border-color:#c9a227"><b>🏆 POBJEDA!</b> Postao si najveći striming servis sa preko 600.000 pretplatnika. Možeš nastaviti da igraš.</div>':''}
   <div class="row"><span class="pill">👥 ${fmt(S.subs)} <span class="${ds>=0?'up':'dn'}">(${ds>=0?'+':''}${fmt(ds)})</span></span><span class="pill">💶 ${eur(S.money)} <span class="${dm>=0?'up':'dn'}">(${dm>=0?'+':''}${fmt(dm)})</span></span><span class="pill">⭐ ugled ${Math.round(S.rep)}</span><span class="pill">💗 ${Math.round(S.aff)}</span></div>
