@@ -469,6 +469,7 @@ function newGame(name,logo){
   starToken:0,hangover:0,hackedNext:false,premiereToday:false,coffees:0,chatted:false,sabToday:0,won:false,over:false,
   likes:[],dislikes:[],combos:{},actPool:[],known:{},mkSel:null,dirPool:[],wrPool:[],rivals:[]};
  S.nextTrends=rollNext(S.trends);S.diff=+(document.getElementById('df')?.value??1);S.money=[350000,250000,150000][S.diff];
+ tvStartMode(document.getElementById('tvMode')?.value);
  const gs=[...GIFTS].sort(()=>Math.random()-0.5);S.likes=[gs[0].id,gs[1].id];S.dislikes=[gs[2].id];
  S.rivals=[
   {id:0,name:'Streamzilla',e:'🦖',col:'#e2463b',boss:'Rex Gutić',subs:40000,money:400000,rep:55,sec:1,prod:null,angry:0,catalog:[]},
@@ -559,6 +560,7 @@ function endDay(){
  if(S.money<-DEBTLIM()){
   if(S.aff>=50&&S.day-S.rescueDay>20){S.rescueDay=S.day;S.money=30000;S.aff-=35;L.push('💎 Valentina te je spasila bankrota hitnom injekcijom. „Ovo je posljednji put. Valjda.”')}
   else S.over=true}
+ tvScenarioEnd(L);
  S.day++;
  if((S.day-1)%7===0){S.trends=S.nextTrends;S.nextTrends=rollNext(S.trends);const so=GENRES.map(g=>g.id).sort((a,b)=>S.trends[b]-S.trends[a]);L.push(`📈 Novi algoritam sedmice: ${GM[so[0]].n} je u trendu, ${GM[so[8]].n} pada.`);addNews(`📈 Algoritam sedmice obožava: ${GM[so[0]].e} ${GM[so[0]].n}`)}
  S.offers=S.offers.filter(()=>Math.random()>0.25);while(S.offers.length<7)S.offers.push(genOffer());
@@ -1199,7 +1201,7 @@ function validateGameFile(source){
    const mark=value.match(/^<span class="ad-brand"><svg class="brand-glyph" data-mark="([a-z-]+)"/)?.[1];
    const prefix=mark?adBrand(mark):'';
    if(!prefix||!value.startsWith(prefix)||/<[a-z!/?]/i.test(value.slice(prefix.length)))throw Error('Unexpected markup');
-   const brand=TV_DEALS.concat(TV_CAMPAIGNS,TV_PREMIUM_DEALS).find(a=>a[0]===mark);
+   const brand=TV_DEALS.concat(TV_CAMPAIGNS,TV_PREMIUM_DEALS,TV_LOCAL_DEALS).find(a=>a[0]===mark);
    return brand[1]+value.slice(prefix.length);
   }
   return value;
@@ -1607,11 +1609,15 @@ function showIntro(fresh){
   <p>Upravo si postao direktor malog, tek osnovanog striming servisa u ogromnoj poslovnoj zgradi. Kupuj licence, snimaj originale, igraj se algoritmom, sabotiraj <b>Streamzillu</b> i <b>WatchHole+</b> – i ne zaboravi Valentinu, investitorku čija naklonost te može spasiti bankrota.</p>
   <div class="row"><label for="nm"><b>Ime servisa:</b></label><input id="nm" value="KućniBioskop+" maxlength="18" style="font:inherit;font-size:16px;border:3px solid #000;border-radius:10px;padding:7px;min-height:42px"></div>
   ${companyPicker()}
+  ${tvModePicker()}
   <div class="row"><label for="df"><b>${tvText('Težina:','Difficulty:')}</b></label><select id="df"><option value="0">${tvText('Lako','Easy')}</option><option value="1" selected>${tvText('Normalno','Normal')}</option><option value="2">${tvText('Teško','Hard')}</option></select></div>
   <div class="row" style="margin-top:12px"><button class="btn p" id="ng">Nova igra</button>${has?`<button class="btn g saved-company" id="cg">${brandGlyph(companyMark(S.logo).slice(2),companyMark(S.logo)[0])}<span>${tvText('Nastavi: ','Continue: ')}${esc(S.name)} (${tvText('dan','day')} ${S.day})</span></button>`:''}</div>
   <div class="row"><button class="btn d" id="importAtStart">${tvText('Učitaj igru iz fajla','Load game from file')}</button></div>
   <p class="m">${tvText('Sačuvaj igru kao JSON fajl i učitaj je kasnije ili na drugom računaru. Automatsko čuvanje u pregledaču ostaje dostupno.','Save the game as a JSON file and load it later or on another computer. Browser autosave is still available.')}</p>`);
  $('#importAtStart').onclick=openGameFilePicker;
+ const scenario=$('#tvMode'), hint=$('#tvModeHint');
+ scenario.onchange=()=>{hint.textContent=[tvModeTarget(tvMode(scenario.value)),tvModeRule(scenario.value)].filter(Boolean).join(' ')};
+ scenario.onchange();
  $('#ng').onclick=()=>{newGame($('#nm').value.trim().slice(0,18)||'KućniBioskop+', $('input[name="company-logo"]:checked')?.value);P.floor=0;P.x=130;P.tgt=null;P.state='idle';lift.pos=0;closeModal();openRoom('reception')};
  const c=$('#cg');if(c)c.onclick=()=>{updTicker();closeModal()};
 }
@@ -1644,8 +1650,8 @@ function brandGlyph([bg,fg,symbol],key){
  return `<svg class="brand-glyph" data-mark="${key}" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><rect x="1" y="1" width="46" height="46" rx="11" fill="${bg}"/><path d="M12 3h24a9 9 0 0 1 9 9v24a9 9 0 0 1-9 9H12a9 9 0 0 1-9-9V12a9 9 0 0 1 9-9Z" fill="none" stroke="#fff" opacity=".25"/><g style="color:${fg}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${symbol}</g></svg>`;
 }
 function adBrand(id){
- const company=[...TV_DEALS,...TV_CAMPAIGNS,...TV_PREMIUM_DEALS].find(a=>a[0]===id);
- return company?`<span class="ad-brand">${brandGlyph(AD_MARKS[id]||AD_MARKS[{'horizon-plus':'bank','arena-plus':'sport','museum-plus':'museum','bridge-plus':'insurance'}[id]],id)}<span>${company[1]}</span></span>`:'';
+ const company=[...TV_DEALS,...TV_CAMPAIGNS,...TV_PREMIUM_DEALS,...TV_LOCAL_DEALS].find(a=>a[0]===id);
+ return company?`<span class="ad-brand">${brandGlyph(AD_MARKS[id]||AD_MARKS[{'horizon-plus':'bank','arena-plus':'sport','museum-plus':'museum','bridge-plus':'insurance','banja-ad':'sport','sarajevo-ad':'telecom','novisad-ad':'museum'}[id]],id)}<span>${company[1]}</span></span>`:'';
 }
 function companyPicker(){
  return `<fieldset class="company-picker"><legend>${tvText('Logo firme','Company logo')}</legend><div class="company-choices">${COMPANY_MARKS.map(([key,label,...drawing],i)=>`
@@ -1725,7 +1731,7 @@ function tvSportQuote(a){
  const day=tvWeek(S.day)+a[3], own=tvState().rights['event-'+day+'-'+a[0]];
  const direct=tvAgentNearby();
  const reserved=!own&&S.day===day&&S.min>=730&&!direct;
- return {day,own,direct,reserved,cost:own?0:direct?a[6]:Math.round(a[6]*1.18)};
+ return {day,own,direct,reserved,cost:own?0:Math.round(a[6]*(direct?1:1.18)*(S.scenario?.id==='sports'?.85:1))};
 }
 const TV_RELATED={show:['news','show'],news:['show','doc'],doc:['news','show'],sport:['sport','news']};
 function tvCarry(day,slot,p){
@@ -1749,7 +1755,9 @@ function tvEventCandidate(day){
  return null;
 }
 function tvProgress(allowAlert){
- const tv=tvState(), day=S.day, alert=tvEventCandidate(day);
+ const tv=tvState(), day=S.day;
+ const interruption=tvEventCandidate(day), talk=tvLiveTalkCandidate(day);
+ const alert=!interruption||talk&&talk.minute<interruption.minute?talk:interruption;
  const deadline=alert&&alert.minute<=S.min?alert.minute:Infinity;
  const settled=(tv.settled??={})[day]??={};
  let changed=false;
@@ -1773,7 +1781,7 @@ function tvProgress(allowAlert){
   changed=true;
  });
  if(changed){save();hud()}
- return deadline<Infinity&&(!allowAlert||tvInterrupt(alert));
+ return deadline<Infinity&&(!allowAlert||(alert.kind==='talk'?tvLiveTalkAlert(alert):tvInterrupt(alert)));
 }
 let tvSceneTimer=0, tvSceneFocus=null;
 const tvSceneQueue=[];
@@ -1785,10 +1793,10 @@ function tvScene(kind,title,detail){
   if(tvSceneQueue.length<4)tvSceneQueue.push([kind,title,detail]);
   return;
  }
- const icons={broadcast:'📡',sports:'🏟️',news:'🔴',vod:'🎬',goal:'🏆',pilot:'🎬',premiere:'📺',rival:'📡',sponsor:'✍️',monthly:'📊'};
+ const icons={broadcast:'📡',sports:'🏟️',news:'🔴',vod:'🎬',goal:'🏆',pilot:'🎬',premiere:'📺',rival:'📡',sponsor:'✍️',monthly:'📊','live-talk':'🎙️',marathon:'🎞️'};
  const labels={broadcast:['U ETERU','ON AIR'],sports:['SPORT UŽIVO','LIVE SPORT'],news:['VANREDNI PROGRAM','BREAKING COVERAGE'],vod:['STRIMING PREMIJERA','STREAMING PREMIERE'],goal:['SEDMIČNI CILJ','WEEKLY GOAL'],
   pilot:['SNIMANJE PILOTA','PILOT SHOOT'],premiere:['TV PREMIJERA','TV PREMIERE'],rival:['POTEZ KONKURENCIJE','RIVAL ANNOUNCEMENT'],
-  sponsor:['POTPIS UGOVORA','CONTRACT SIGNED'],monthly:['MJESEČNI REJTING','MONTHLY RATINGS']};
+  sponsor:['POTPIS UGOVORA','CONTRACT SIGNED'],monthly:['MJESEČNI REJTING','MONTHLY RATINGS'],'live-talk':['STUDIO UŽIVO','LIVE STUDIO'],marathon:['VIKEND MARATON','WEEKEND MARATHON']};
  scene.dataset.scene=kind;
  $('#tvSceneIcon').textContent=icons[kind];
  const [key,,...drawing]=companyMark(S.logo);
@@ -1816,7 +1824,7 @@ function tvCloseScene(){
 function drawTvFilm(kind,t){
  const frame=$('#tvFilmFrame'), c=frame.getContext('2d');
  c.clearRect(0,0,400,250);
- if(!['pilot','premiere','rival','sponsor','monthly'].includes(kind))return;
+ if(!['pilot','premiere','rival','sponsor','monthly','live-talk','marathon'].includes(kind))return;
  const fig=kind==='rival'?LOOK.Rex:kind==='sponsor'?LOOK.Valentina:LOOK.player;
  c.save();
  if(t>1.35){c.translate(-32,-16);c.scale(1.14,1.14)}
@@ -1898,10 +1906,12 @@ function tvSlot(day,slot){
 }
 function tvStories(day){
  const offset=(day-1)*3%TV_NEWS.length;
- return Array.from({length:5},(_,i)=>TV_NEWS[(offset+i)%TV_NEWS.length]);
+ const stories=Array.from({length:5},(_,i)=>TV_NEWS[(offset+i)%TV_NEWS.length]);
+ if(tvCrew('editor',day)||tvState().news[day]?.includes(TV_EXCLUSIVE_NEWS[0]))stories.push(TV_EXCLUSIVE_NEWS);
+ return stories;
 }
 function tvPrograms(day,slot){
- const tv=tvState(), programs=[...tvOriginalPrograms(day,slot),...tvSeriesPrograms(day,slot)];
+ const tv=tvState(), programs=[...tvOriginalPrograms(day,slot),...tvSeriesPrograms(day,slot),...tvWeekendEntry(day,slot)];
  const event=tv.events?.[day];
  if(event?.air&&event.slot===slot)programs.push({id:'special',title:event.kind==='sport'?tvText('Produžeci utakmice','Overtime'):tvText('Vanredne vijesti','Breaking news'),type:event.kind,q:94,group:event.kind});
  TV_SHOWS.forEach(a=>{
@@ -1929,14 +1939,15 @@ function tvRatingDetails(day,slot,program){
  const repeat=Math.min(5,earlier*1.25);
  const carry=tvCarry(day,slot,program);
  const topic=program.topic?.fit[slot]??0;
- const rating=Math.round(clamp(base+signal+audience-competing-repeat+carry+topic,0.1,30)*10)/10;
- return {rating,audience,competing,repeat,rivals,carry,topic};
+ const extras=tvExpansionRating(day,slot,program);
+ const rating=Math.round(clamp(base+signal+audience-competing-repeat+carry+topic+extras.total,0.1,30)*10)/10;
+ return {rating,audience,competing,repeat,rivals,carry,topic,extras};
 }
 function tvRating(day,slot,program){return tvRatingDetails(day,slot,program).rating}
-function tvWhy(day,slot,p){
- const {audience,competing,repeat,rivals,carry,topic}=tvRatingDetails(day,slot,p);
+function tvWhy(day,slot,p,details=tvRatingDetails(day,slot,p)){
+ const {audience,competing,repeat,rivals,carry,topic,extras}=details;
  const bonus=(audience>=0?'+':'−')+Math.abs(audience).toFixed(1);
- return tvText(...TV_AUDIENCE[slot].slice(0,2))+' '+bonus+' · '+tvText('Konkurencija','Competition')+' −'+competing.toFixed(1)+' ('+rivals.map(a=>a.name+': '+a.title).join(' / ')+')'+(repeat?' · '+tvText('Reprize','Reruns')+' −'+repeat.toFixed(1):'')+(carry?' · '+tvText('Publika iz prethodnog termina','Carryover audience')+' +'+carry.toFixed(1):'')+(topic?' · '+tvText(...p.topic.name)+' '+(topic>0?'+':'−')+Math.abs(topic).toFixed(1):'');
+ return tvText(...TV_AUDIENCE[slot].slice(0,2))+' '+bonus+' · '+tvText('Konkurencija','Competition')+' −'+competing.toFixed(1)+' ('+rivals.map(a=>a.name+': '+a.title).join(' / ')+')'+(repeat?' · '+tvText('Reprize','Reruns')+' −'+repeat.toFixed(1):'')+(carry?' · '+tvText('Publika iz prethodnog termina','Carryover audience')+' +'+carry.toFixed(1):'')+(topic?' · '+tvText(...p.topic.name)+' '+(topic>0?'+':'−')+Math.abs(topic).toFixed(1):'')+(extras.total?' · '+tvText('Gost, ekipa i maraton','Guest, crew and marathon')+' '+(extras.total>0?'+':'−')+Math.abs(extras.total).toFixed(1):'');
 }
 const TV_AUDIENCE=[
  ['Jutarnja publika','Morning audience',{magazin:1.8,news:0.9,emisija:0.8,sport:-1}],
@@ -2085,16 +2096,19 @@ function tvAirSlot(i,log){
   const b=tvSlot(S.day,i);
   const p=tvPrograms(S.day,i).find(a=>a.id===b.program);
   const rivals=tvCompetition(S.day,i);
+  tvClearMissedMarathon(i,p);
   if(!p){tvMarketRecord(i,null,0,0,rivals);return}
-  const rating=tvRating(S.day,i,p);
-  let income=tvSeriesPayment(p,rating,log);
+  const details=tvRatingDetails(S.day,i,p), rating=details.rating;
+  let income=tvSeriesPayment(p,rating,log)+tvExtraAiring(S.day,i,p,rating,log);
   for(const id of [b.ad,b.sponsor]){
    const deal=tvOffers().find(a=>a[0]===id);
    if(!deal||tv.deals[tvDealKey(S.day,id)]||deal[5]&&deal[5]!==p.group)continue;
-   const earned=rating>=deal[3]?deal[4]:0;
-   tv.deals[tvDealKey(S.day,id)]={day:S.day,rating,earned};
+   const region=TV_CITY.find(a=>a[5][0]===id);
+   const measured=region?tvLocalRating(region,p,rating):rating;
+   const earned=measured>=deal[3]?deal[4]:0;
+   tv.deals[tvDealKey(S.day,id)]={day:S.day,rating:measured,earned};
    income+=earned;
-   log.push(`${adBrand(deal[0])} · ${time} · ${tvPct(rating)} / ${tvPct(deal[3])} · ${earned?'+'+eur(earned):tvText('prag nije dostignut, bez isplate','minimum missed, no payout')}`);
+   log.push(`${adBrand(deal[0])} · ${region?region[1]+' · ':''}${time} · ${tvPct(measured)} / ${tvPct(deal[3])} · ${earned?'+'+eur(earned):tvText('prag nije dostignut, bez isplate','minimum missed, no payout')}`);
   }
   const contract=TV_CAMPAIGNS.find(a=>a[0]===b.campaign);
   if(contract){
@@ -2128,14 +2142,15 @@ function tvAirSlot(i,log){
   w.income+=income;
   if(p.id==='bulletin'&&rating>=7&&w.lastBulletinDay!==S.day){w.news++;w.lastBulletinDay=S.day}
   if(TV_SPORT.some(a=>a[0]===p.id)&&rating>=9)w.sport++;
-  const headlines=p.id==='bulletin'?(tv.news[S.day]||[]).map(id=>tvName(TV_NEWS.find(a=>a[0]===id))).join(' / '):'';
-  log.push(`📺 ${time} · ${esc(p.title)} · ${tvText('rejting','rating')} ${tvPct(rating)}${headlines?' · '+esc(headlines):''} · ${esc(tvWhy(S.day,i,p))}`);
- return {time,title:p.title,rating,income};
+  const headlines=p.id==='bulletin'?(tv.news[S.day]||[]).map(id=>tvName(tvStories(S.day).find(a=>a[0]===id))).join(' / '):'';
+  log.push(`📺 ${time} · ${esc(p.title)} · ${tvText('rejting','rating')} ${tvPct(rating)}${headlines?' · '+esc(headlines):''} · ${esc(tvWhy(S.day,i,p,details))}`);
+ return {time,title:p.title,rating,income,demanding:tvHardSlot(p)};
 }
 function tvSettleDay(log){
  const tv=tvState(),day=S.day;
  log.push(...(tv.liveLog?.[day]||[]));
  tvNetworkEnd(log);
+ tvBusinessEnd(log);
  if(day%7===0){
   const w=tvWeekStats(), goal=TV_GOALS.find(a=>a[0]===w.goal);
   if(goal&&!w.settled){
@@ -2160,9 +2175,9 @@ let tvTab='grid', tvSelected=0;
 function tvOpen(tab=tvTab,day=tvSelected){
  tvTab=tab;
  tvSelected=day>=S.day&&day<tvWeek(S.day)+7?day:S.day;
- const tabs=[['today','Danas','Today'],['originals','Vlastite emisije','Original shows'],['series','Sponzorske emisije','Sponsored shows'],['monthly','Mjesečni rejting','Monthly ratings'],['grid','TV raspored','TV schedule'],['rights','TV licence','TV rights'],['news','Redakcija','Newsroom'],['sport','Sport uživo','Live sport'],['deals','Reklame i sponzori','Ads and sponsors'],['rivals','Konkurencija','Competition'],['campaigns','Kampanje','Campaigns'],['goals','Sedmični ciljevi','Weekly goals']];
+ const tabs=[['today','Danas','Today'],['operations','Uprava i ekipa','Operations and crew'],['regions','Gradovi','Cities'],['marathons','Maratoni','Marathons'],['originals','Vlastite emisije','Original shows'],['series','Sponzorske emisije','Sponsored shows'],['monthly','Mjesečni rejting','Monthly ratings'],['grid','TV raspored','TV schedule'],['rights','TV licence','TV rights'],['news','Redakcija','Newsroom'],['sport','Sport uživo','Live sport'],['deals','Reklame i sponzori','Ads and sponsors'],['rivals','Konkurencija','Competition'],['campaigns','Kampanje','Campaigns'],['goals','Sedmični ciljevi','Weekly goals']];
  const head=tabs.map(([key,sr,en])=>`<button type="button" class="btn ${tab===key?'p':'d'}" data-tv-tab="${key}">${tvText(sr,en)}</button>`).join('');
- const views={today:tvTodayView,originals:tvOriginalsView,series:tvSeriesView,monthly:tvMonthlyView,grid:tvSchedule,rights:tvRights,news:tvNewsView,sport:tvSportView,deals:tvDealsView,rivals:tvRivalsView,campaigns:tvCampaignsView,goals:tvGoalsView};
+ const views={today:tvTodayView,operations:tvOperationsView,regions:tvRegionsView,marathons:tvWeekendView,originals:tvOriginalsView,series:tvSeriesView,monthly:tvMonthlyView,grid:tvSchedule,rights:tvRights,news:tvNewsView,sport:tvSportView,deals:tvDealsView,rivals:tvRivalsView,campaigns:tvCampaignsView,goals:tvGoalsView};
  const scroll=cur==='tv'?$('#mb').scrollTop:0;
  modal('tv','#433554','📡',tvText('TV režija','TV control room'),tvText('Sedmica','Week')+' '+Math.ceil(S.day/7),`<div id="tvDesk"><div class="row tv-tabs">${head}</div>${views[tab]()}</div>`,tvText('Zatvori','Close'));
  $('#mb').scrollTop=scroll;
@@ -2194,7 +2209,7 @@ function tvSchedule(){
    return `<label>${tvText(sr,en)}<select data-tv-field="${kind}" data-tv-slot="${i}" ${p?'':'disabled'}><option value="">—</option>${p?options:''}${campaigns}</select></label>`;
   };
   return `<div class="card tv-slot" id="tv-slot-${i}"><div class="t">${time} ${p?'· '+tvText('Procjena rejtinga','Estimated rating')+' '+tvPct(tvRating(day,i,p)):''}</div>
-   ${p?`<div class="m tv-reasons">${esc(tvWhy(day,i,p))}</div>`:''}
+   ${p?`<div class="m tv-reasons">${esc(tvWhy(day,i,p))}</div>${tvRegionalForecast(p,tvRating(day,i,p))?`<div class="m">${esc(tvRegionalForecast(p,tvRating(day,i,p)))}</div>`:''}`:''}
    <label>${tvText('Program','Programme')}<select data-tv-field="program" data-tv-slot="${i}"><option value="">— ${tvText('Prazan termin','Empty slot')} —</option>${b.program&&!p?`<option selected disabled>${tvText('Sadržaj nije dostupan','Programme unavailable')}</option>`:''}${pp}</select></label>
    ${selectDeal('ad','Reklama','Ad')}${selectDeal('sponsor','Sponzor','Sponsor')}
    ${p&&(b.ad||b.sponsor||b.campaign||p.series)?`<div class="ad-slot-marks">${p.series?adBrand(TV_SPONSOR_SERIES.find(a=>a[0]===p.id)[1]):''}${adBrand(b.campaign||b.ad)}${adBrand(b.sponsor)}</div>`:''}</div>`;
@@ -2278,7 +2293,7 @@ function tvClick(e){
  }
  if(d.tvMonth){tvMonthSelection=+d.tvMonth;tvOpen('monthly');return}
  if(d.tvPackage&&!tvSignSeries(d.tvPackage))return;
- if(tvOriginalAction(d)===false)return;
+ if(tvOriginalAction(d)===false||tvManagementAction(d)===false)return;
  if(d.tvDay){tvOpen(tvTab,+d.tvDay);return}
  if(d.tvCopy&&tvWeek(S.day)>1)tvCopyWeek();
  if(d.tvVod)tvRelease(d.tvVod);
@@ -2290,6 +2305,7 @@ function tvClick(e){
   const a=TV_SHOWS.find(a=>a[0]===d.tvBuy);
   const plan=TV_PLANS.find(p=>p[0]===d.tvPlan);
   if(!a||!plan||tvLicenceAvailable(a[0],S.day)||!pay(tvLicencePrice(a,plan)))return;
+  tvBudget().rights=(tvBudget().rights||0)+tvLicencePrice(a,plan);
   tv.rights[a[0]]={plan:plan[0],from:S.day,until:S.day+plan[4]-1,exclusive:plan[5],vod:plan[6],remaining:plan[7]};
   delete tv.premieres?.[a[0]];
  }
@@ -2310,6 +2326,7 @@ function tvClick(e){
   if(!tvEditable(day,a[4])||reserved||b.program===a[0])return;
   if(b.program&&!confirm(tvText('Zamijeni program u terminu ','Replace programme in slot ')+TV_TIMES[a[4]]+'?'))return;
   if(!own&&!pay(cost))return;
+  if(!own)tvBudget().rights=(tvBudget().rights||0)+cost;
   tv.rights[key]=true;
   tvAssign(day,a[4],'program',a[0]);
   tvSelected=day;
@@ -2326,6 +2343,7 @@ document.addEventListener('click',tvClick);
 document.addEventListener('change',e=>{
  if(cur==='tv'&&['tvOriginalHost','tvOriginalBudget'].includes(e.target.id))tvUpdatePilotQuote();
  if(cur==='tv'&&['tvOriginalFormat','tvOriginalTopic'].includes(e.target.id))tvUpdateTalkPicker();
+ if(cur==='tv'&&e.target.dataset.tvGuest&&tvChooseGuest(e.target.dataset.tvGuest,+e.target.value)){save();return}
  const {tvField,tvSlot:slot}=e.target.dataset;
  if(cur!=='tv'||!tvField||!S||S.over)return;
  tvAssign(tvSelected,+slot,tvField,e.target.value);
@@ -2423,7 +2441,7 @@ function tvUpdateTalkPicker(){
 function tvShowList(){return tvState().originals??=[]}
 function tvSeriesContracts(){return tvState().seriesContracts??=[]}
 function tvOffers(){
- return TV_DEALS.concat(TV_PREMIUM_DEALS.filter(a=>tvState().premium?.[TV_PREMIUM_GROUP[a[0]]]));
+ return TV_DEALS.concat(TV_PREMIUM_DEALS.filter(a=>tvState().premium?.[TV_PREMIUM_GROUP[a[0]]]),TV_CITY.filter(a=>tvOperation().cities[a[0]]).map(a=>a[5]));
 }
 function tvHost(id){return TV_HOSTS.find(a=>a[0]===id)}
 function tvProductionBudget(id){return TV_BUDGETS.find(a=>a[0]===id)}
@@ -2463,12 +2481,12 @@ function tvOriginalsView(){
  const shows=tvShowList().slice().reverse().map(show=>{
   const pilot=show.episodes[0], poach=show.poach, topic=tvTalkTopic(show.topic);
   const status=show.cancelled?tvText('Ugašena','Cancelled'):!pilot.aired?tvText('Pilot spreman od dana ','Pilot ready from day ')+pilot.ready:tvText('Pilot · rejting ','Pilot · rating ')+tvPct(pilot.rating);
-  const episodes=show.episodes.map(ep=>`<li>${ep.number===0?'Pilot':tvText('Epizoda ','Episode ')+ep.number} · ${ep.aired?tvPct(ep.rating):tvText('spremna od dana ','ready from day ')+ep.ready}${topic?' · '+tvTalkEpisode(topic,ep.number):''}</li>`).join('');
+  const episodes=show.episodes.map(ep=>`<li>${ep.number===0?'Pilot':tvText('Epizoda ','Episode ')+ep.number} · ${ep.aired?tvPct(ep.rating):tvText('spremna od dana ','ready from day ')+ep.ready}${topic?' · '+tvTalkEpisode(topic,ep.number):''}${tvGuestOptions(show,ep)}${show.type==='tok-šou'&&ep.aired?' · '+esc(tvGuestName(show,ep)):''}</li>`).join('');
   const editHost=!show.cancelled&&pilot.aired&&(!show.season||show.episodes.some(ep=>!ep.aired));
   const warning=poach?.status==='pending'?`<p class="note">${esc(poach.rival)} · ${tvText('Ponuda tvom voditelju ističe na kraju dana ','Offer to your host expires at end of day ')}${poach.until} <button class="btn p" data-tv-retain="${show.id}">${tvText('Zadrži voditelja','Retain host')} · ${eur(poach.cost)}</button></p>`:poach?.status==='left'?`<p class="note">${tvText('Voditelj je otišao kod rivala. Izaberi zamjenu da nastaviš emitovanje.','Your host left for the rival. Choose a replacement to resume airing.')}</p>`:'';
   return `<div class="card"><div class="t">${esc(show.title)}</div><p>${status} · ${esc(tvHost(show.host)[1])}</p>${topic?`<p class="pill">${tvText(...topic.name)}</p>`:''}${!show.cancelled?warning:''}<ul>${episodes}</ul>
    ${editHost?`<label>${tvText('Izaberi voditelja','Choose host')} <select id="tvHost${show.id}">${tvHostOptions(show.host)}</select></label> <button class="btn d" data-tv-recast="${show.id}">${tvText('Promijeni voditelja','Change host')}</button>`:''}
-   ${!show.cancelled&&pilot.aired&&!show.season?`<button class="btn p" data-tv-season="${show.id}">${tvText('Naruči sezonu','Order season')} · ${show.count} × · ${eur(tvSeasonCost(show))}</button>`:''}
+   ${!show.cancelled&&pilot.aired&&!show.season?`<button class="btn p" data-tv-season="${show.id}">${tvText('Naruči sezonu','Order season')} · ${show.count} × · ${eur(tvProductionPrice(tvSeasonCost(show)))}</button>`:''}
    ${!show.cancelled?`<button class="btn d" data-tv-cancel-show="${show.id}">${tvText('Ugasi emisiju','Cancel show')}</button>`:''}</div>`;
  }).join('');
  return `<p>${tvText('Snimanje pilota traje jedan dan. Zakaži ga u TV rasporedu, pa odluči o sezoni kad vidiš rejting.','A pilot takes one day to shoot. Schedule it, then decide on a season once you see the ratings.')}</p>
@@ -2482,11 +2500,11 @@ function tvOriginalsView(){
 function tvUpdatePilotQuote(){
  const host=tvHost($('#tvOriginalHost')?.value), budget=tvProductionBudget($('#tvOriginalBudget')?.value);
  const quote=$('#tvPilotQuote');
- if(host&&budget&&quote)quote.textContent=tvText('Cijena pilota ','Pilot cost ')+eur(host[2]+budget[3]);
+ if(host&&budget&&quote)quote.textContent=tvText('Cijena pilota ','Pilot cost ')+eur(tvProductionPrice(host[2]+budget[3]));
 }
 function tvMakePilot(title,type,host,budget,count,topic){
  const format=TV_FORMATS.find(a=>a[0]===type), h=tvHost(host), b=tvProductionBudget(budget);
- if(!format||!h||!b||![3,5,7].includes(count)||!pay(h[2]+b[3]))return false;
+ if(!format||!h||!b||![3,5,7].includes(count)||!tvPayProduction(h[2]+b[3]))return false;
  const id=uid++;
  const show={id,title:title.trim().slice(0,40)||tvText(...format[3]),type,host,budget,count,topic:type==='tok-šou'?(tvTalkTopic(topic)||TV_TALK_TOPICS[0]).id:undefined,episodes:[{id:'original-'+id+'-0',number:0,ready:S.day+1}]};
  tvShowList().push(show);
@@ -2494,7 +2512,7 @@ function tvMakePilot(title,type,host,budget,count,topic){
  return true;
 }
 function tvOrderSeason(show){
- if(show.season||!show.episodes[0].aired||show.poach?.status==='left'||!pay(tvSeasonCost(show)))return false;
+ if(show.season||!show.episodes[0].aired||show.poach?.status==='left'||!tvPayProduction(tvSeasonCost(show)))return false;
  show.season=true;
  for(let n=1;n<=show.count;n++)show.episodes.push({id:'original-'+show.id+'-'+n,number:n,ready:S.day+n});
  return true;
@@ -2689,6 +2707,315 @@ function tvNetworkEnd(log){
  const summary=newOffers.length?newOffers.map(k=>tvText(...TV_GROUPS[k])).join(' · '):tvText('Mjesečni rezultati su spremni.','Monthly results are ready.');
  log.push('📊 '+esc(summary));
  tvScene('monthly',tvText('Mjesečni rejting','Monthly ratings'),summary);
+}
+
+/* ---------------- STATION MANAGEMENT ---------------- */
+const TV_STAFF=[
+ ['editor','Urednica Maja','Editor Maja',3500,3500],
+ ['producer','Producent Vedad','Producer Vedad',4200,4900],
+ ['tech','Tehničarka Una','Technician Una',3800,4200]
+];
+const TV_GUESTS={
+ city:[['podstanar','tenant'],['vlasnica stana','landlord'],['urbanista','urban planner']],
+ culture:[['muzičarka','musician'],['filmski producent','film producer'],['kritičarka','critic']],
+ tech:[['programerka','software developer'],['osnivač platforme','platform founder'],['istraživač medija','media researcher']],
+ sports:[['bivša reprezentativka','former national team player'],['trener','coach'],['sportska novinarka','sports reporter']],
+ money:[['radnica','worker'],['vlasnik firme','business owner'],['ekonomistkinja','economist']],
+ debate:[['građanski aktivista','community advocate'],['odbornica','councillor'],['istraživačica','researcher']]
+};
+const TV_CITY=[
+ ['banja','Banja Luka',12000,'sport',1.2,['banja-ad','Vrbas Sport','ad',10,8800,'sport']],
+ ['sarajevo','Sarajevo',16000,'news',1.35,['sarajevo-ad','Miljacka Media','ad',9,10200,'news']],
+ ['novisad','Novi Sad',18000,'doc',1.4,['novisad-ad','Dunav Kultura','ad',9,11800,'doc']]
+];
+const TV_LOCAL_DEALS=TV_CITY.map(a=>a[5]);
+const TV_WEEKENDS=[
+ ['films',['Filmski vikend','Film weekend'],12000,8,19000,'show','film',[
+  ['Ponoćni tramvaj','Midnight Tram'],['Soba bez prozora','The Windowless Room'],
+  ['Ljeto iz drugog ugla','Summer from Another Angle'],['Zadnja klapa','The Last Take']]],
+ ['sports',['Sportski vikend','Sports weekend'],16500,10,25000,'sport','sport',[
+  ['Dvoranski kup','Indoor Cup'],['Gradski derbi','City Derby'],
+  ['Ligaški specijal','League Special'],['Finale vikenda','Weekend Final']]]
+];
+const TV_MODES=[
+ ['free','Slobodna igra','Free play',null,null,null],
+ ['local','Lokalna TV pred gašenjem','Local TV in trouble',65000,3900,'local'],
+ ['sports','Novi sportski kanal','New sports channel',145000,5500,'sport'],
+ ['public','Javni servis','Public broadcaster',140000,4200,'public']
+];
+const TV_EXCLUSIVE_NEWS=['staff-exclusive','Ekskluzivno: dokumenti o gradskoj obnovi','Exclusive: city redevelopment documents',87];
+const tvMode=id=>TV_MODES.find(a=>a[0]===id)||TV_MODES[0];
+function tvModeRule(id){
+ const rules={
+  local:['Proširenje signala je 25% jeftinije.','Signal expansion costs 25% less.'],
+  sports:['Sportska prava su 15% jeftinija.','Sports rights cost 15% less.'],
+  public:['Dnevnik i dokumentarac s rejtingom od 7% ili više donose 1.200 € javne podrške.','Bulletins and documentaries rated 7%+ earn a €1,200 public grant.']
+ };
+ return rules[id]?tvText(...rules[id]):'';
+}
+function tvModeTarget(mode){
+ const goals={
+  local:['Do kraja 28. dana: 8.000 pretplatnika i najmanje 40.000 € gotovine.','By day 28: 8,000 subscribers and at least €40,000 cash.'],
+  sport:['Do kraja 28. dana: 8 sportskih prenosa s rejtingom ≥ 9% i mreža u Banjaluci.','By day 28: 8 sports broadcasts rated 9%+ and a Banja Luka network.'],
+  public:['Do kraja 28. dana: 8 dnevnika i 6 dokumentaraca s rejtingom ≥ 7%, bez duga.','By day 28: 8 news bulletins and 6 documentaries rated 7%+, with no debt.']
+ };
+ return goals[mode[5]]?tvText(...goals[mode[5]]):tvText('Bez vremenskog ograničenja.','No time limit.');
+}
+function tvModePicker(){
+ return `<div class="row"><label for="tvMode"><b>${tvText('Scenarij','Scenario')}</b></label><select id="tvMode">${TV_MODES.map(a=>`<option value="${a[0]}">${tvText(a[1],a[2])}</option>`).join('')}</select></div><p id="tvModeHint" class="m" aria-live="polite"></p>`;
+}
+function tvStartMode(id){
+ const a=tvMode(id);
+ if(!a[5])return;
+ S.scenario={id:a[0],counts:{sport:0,news:0,doc:0}};
+ S.money=Math.round(a[3]*[1.2,1,.85][S.diff]);
+ S.subs=a[4];
+ if(a[5]==='public')S.rep=62;
+}
+function tvOperation(){
+ return tvState().operation??={staff:{},cities:{},weeks:{},marathons:{}};
+}
+function tvBudget(day=S.day){
+ return tvOperation().weeks[tvWeek(day)]??={reserve:0,production:0,accrued:0};
+}
+function tvCrew(id,day=S.day){
+ return !!tvOperation().staff[id]?.some(r=>r.from<=day&&(!r.until||day<=r.until));
+}
+function tvWage(day=S.day){
+ return TV_STAFF.filter(a=>tvCrew(a[0],day)).reduce((total,a)=>total+a[4]/7,0);
+}
+function tvFuturePayroll(){
+ const end=tvWeek(S.day)+7;
+ let wages=tvBudget().accrued;
+ for(let d=S.day;d<end;d++)wages+=tvWage(d);
+ return Math.round(wages);
+}
+function tvProductionPrice(cost){return Math.round(cost*(tvCrew('producer')?.85:1))}
+function tvPayProduction(cost){
+ const budget=tvBudget(), amount=tvProductionPrice(cost), reserve=Math.min(budget.reserve,amount);
+ if(amount>reserve&&!pay(amount-reserve))return false;
+ budget.reserve-=reserve;
+ budget.production+=amount;
+ return true;
+}
+function tvBudgetMove(value){
+ const budget=tvBudget();
+ if(!Number.isSafeInteger(value)||value===0)return false;
+ if(value>0){
+  if(!pay(value))return false;
+ }else{
+  if(-value>budget.reserve)return false;
+  S.money-=value;
+ }
+ budget.reserve+=value;
+ return true;
+}
+function tvOperationsView(){
+ const b=tvBudget(), scenario=tvMode(S.scenario?.id);
+ const goal=S.scenario;
+ return `<div class="tv-cards"><div class="card"><div class="t">${tvText('Sedmični budžet','Weekly budget')}</div>
+ <p>${tvText('Gotovina','Cash')} <b>${eur(S.money)}</b> · ${tvText('Rezerva za TV produkciju','TV production reserve')} <b>${eur(b.reserve)}</b></p>
+ <p>${tvText('Plaćena TV produkcija','TV production paid')} ${eur(b.production)} · ${tvText('Licence i prenosi','Licences and live rights')} ${eur(b.rights||0)} · ${tvText('Procjena nedjeljne isplate plata','Estimated Sunday payroll')} ${eur(tvFuturePayroll())}</p>
+ <p>${tvText('Naručene epizode za emitovanje','Ordered episodes still to air')} ${tvShowList().filter(a=>!a.cancelled).reduce((n,a)=>n+a.episodes.filter(e=>!e.aired).length,0)}</p>
+ <p class="m">${tvText('Rezerva plaća pilot i sezonu prije gotovine. Ostatak se vraća u nedjelju.','The reserve pays pilot and season costs before cash. Any remainder returns on Sunday.')}</p>
+ <div class="row"><button type="button" class="btn p" data-tv-reserve="10000">${tvText('Odvoji','Reserve')} 10.000 €</button>${b.reserve?`<button type="button" class="btn d" data-tv-reserve="${-b.reserve}">${tvText('Vrati rezervu','Release reserve')}</button>`:''}</div></div>
+ <div class="card"><div class="t">${tvText(scenario[1],scenario[2])}</div><p>${tvModeTarget(scenario)} ${tvModeRule(scenario[0])}</p>
+ ${goal?`<p>${tvText('Sport / vijesti / dokumentarci','Sport / news / documentaries')} · ${goal.counts.sport} / ${goal.counts.news} / ${goal.counts.doc}</p><p>${goal.result?goal.result==='won'?tvText('Ostvaren','Won'):tvText('Cilj promašen','Goal missed'):tvText('U toku','In progress')}</p>`:''}</div></div>
+ <h3>${tvText('Ekipa','Crew')}</h3><div class="tv-cards">${TV_STAFF.map((a,i)=>{
+  const info=[['Pronalazi ekskluzivne vijesti i jača dnevnik.','Finds exclusive stories and boosts the news.'],['Smanjuje cijenu pilota i sezone za 15%.','Cuts pilot and season costs by 15%.'],['Pokriva tehničke kvarove. Nakon tri zahtjevna prenosa pokrivenost opada.','Covers technical faults. Coverage drops after three demanding broadcasts.']][i];
+  const active=tvCrew(a[0]), tomorrow=tvCrew(a[0],S.day+1);
+  return `<div class="card"><div class="t">${tvText(a[1],a[2])}</div><p>${tvText(...info)}</p><p>${eur(a[4])} / ${tvText('sedmica','week')}</p>
+   ${active&&tomorrow?`<button type="button" class="btn d" data-tv-fire="${a[0]}">${tvText('Raskini od sutra','Release from tomorrow')}</button>`:active?`<span class="pill">${tvText('Posljednji radni dan','Last shift')}</span>`:`<button type="button" class="btn p" data-tv-hire="${a[0]}">${tvText('Zaposli','Hire')} · ${eur(a[3])}</button>`}</div>`;
+ }).join('')}</div>`;
+}
+function tvCrewAction(id,hire){
+ const role=TV_STAFF.find(a=>a[0]===id);
+ if(!role)return false;
+ const shifts=tvOperation().staff[id]??=[];
+ if(hire){
+  if(tvCrew(id)||!pay(role[3]))return false;
+  shifts.push({from:S.day});
+ }else{
+  if(!tvCrew(id,S.day+1))return false;
+  shifts.at(-1).until=S.day;
+ }
+ return true;
+}
+function tvRegionsView(){
+ const regions=tvOperation().cities;
+ return `<p>${tvText('Uključi lokalni signal. Svaki grad ima omiljeni žanr, zaseban rejting i oglašivača koji plaća prema lokalnoj gledanosti.','Launch a local signal. Every city has a favourite genre, a local rating, and an advertiser who pays based on local viewership.')}</p><div class="tv-cards">
+ ${TV_CITY.map(a=>{
+  const stats=regions[a[0]];
+  return `<div class="card"><div class="t">${a[1]}</div><p>${tvText('Publika traži','Audience favours')} ${tvText(...TV_GROUPS[a[3]])}</p>
+  <p>${adBrand(a[5][0])} · ≥ ${tvPct(a[5][3])} · ${eur(a[5][4])}</p>
+  ${stats?`<p class="pill">${tvText('Signal aktivan','Signal on')} · ${stats.n?tvPct(stats.total/stats.n):'—'}</p>`:`<button class="btn p" data-tv-city="${a[0]}">${tvText('Proširi signal','Expand signal')} · ${eur(tvRegionPrice(a))}</button>`}</div>`;
+ }).join('')}</div>`;
+}
+function tvRegionPrice(city){return Math.round(city[2]*(S.scenario?.id==='local'?.75:1))}
+function tvAddRegion(id){
+ const city=TV_CITY.find(a=>a[0]===id), cities=tvOperation().cities;
+ if(!city||cities[id]||!pay(tvRegionPrice(city)))return false;
+ cities[id]={from:S.day,n:0,total:0};
+ return true;
+}
+function tvLocalRating(city,p,rating){
+ const bonus=city[3]===p.group?city[4]:-.9;
+ return Math.round(clamp(rating+bonus,0.1,30)*10)/10;
+}
+function tvRegionalForecast(p,rating){
+ return TV_CITY.filter(a=>tvOperation().cities[a[0]]).map(a=>a[1]+' '+tvPct(tvLocalRating(a,p,rating))).join(' · ');
+}
+function tvGuestSet(show){return TV_GUESTS[show.topic]||TV_GUESTS.debate}
+function tvGuestName(show,ep){return tvText(...tvGuestSet(show)[ep.guest??2])}
+function tvGuestOptions(show,ep){
+ if(show.type!=='tok-šou'||ep.aired||show.cancelled||ep.liveChoice)return '';
+ return ` <label>${tvText('Gost','Guest')} <select data-tv-guest="${ep.id}">${tvGuestSet(show).map((g,i)=>`<option value="${i}" ${i===(ep.guest??2)?'selected':''}>${tvText(...g)}${show.guestAffinity?.[i]?' · '+tvText('odnos','relationship')+' '+show.guestAffinity[i]:''}</option>`).join('')}</select></label>`;
+}
+function tvChooseGuest(id,idx){
+ if(![0,1,2].includes(idx))return false;
+ for(const show of tvShowList()){
+  const ep=show.episodes.find(a=>a.id===id);
+  if(ep&&!show.cancelled&&show.type==='tok-šou'&&!ep.aired&&!ep.liveChoice){ep.guest=idx;return true}
+ }
+ return false;
+}
+function tvLiveTalkCandidate(day){
+ for(let i=0;i<TV_TIMES.length;i++){
+  const id=tvSlot(day,i).program;
+  if(S.min<TV_CLOCK[i]-3||typeof id!=='string'||!id.startsWith('original-')||tvLocked(day,i))continue;
+  const p=tvPrograms(day,i).find(a=>a.id===id);
+  if(p?.type==='tok-šou'&&p.ep&&!p.ep.liveChoice)return {kind:'talk',slot:i,minute:TV_CLOCK[i]-3,program:p};
+ }
+ return null;
+}
+function tvLiveTalkAlert(event){
+ const p=event.program, name=tvGuestName(p.show,p.ep);
+ modal('tvAlert','#572c61','🎙️',esc(p.show.title),TV_TIMES[event.slot]+' · '+tvText('Veza sa studijem','Studio feed'),`
+ <p>${tvText('Gledalac traži da gost odgovori na još jedno pitanje. Produžetak donosi jači rejting i ugled. Reklama donosi 900 €, ali prekida razgovor.','A viewer asks the guest to answer one more question. Extending boosts the rating and reputation. Cutting to ads earns €900 but interrupts the discussion.')}</p>
+ <p><b>${tvText('Gost','Guest')}</b> · ${esc(name)}</p><p>${esc(tvTalkEpisode(p.topic,p.ep.number))}</p>
+ <div class="row"><button type="button" class="btn p" id="tvTalkContinue">${tvText('Produži razgovor','Extend interview')}</button><button type="button" class="btn d" id="tvTalkAd">${tvText('Idi na reklamu','Cut to ads')}</button></div>`);
+ const choose=choice=>{p.ep.liveChoice=choice;save();closeModal()};
+ $('#tvTalkContinue').onclick=()=>choose('continue');
+ $('#tvTalkAd').onclick=()=>choose('ad');
+ tvScene('live-talk',p.show.title,name);
+ return true;
+}
+function tvHardSlot(p){return p.group==='sport'||p.type==='tok-šou'||p.id==='special'}
+function tvCrewRisk(day,i,p){
+ if(!tvHardSlot(p))return false;
+ const previous=(tvState().liveResults?.[day]||[]).filter(a=>a.demanding).length;
+ const tech=tvCrew('tech',day)&&previous<3;
+ return (day*19+i*11)%10<(tech?0:2+Math.min(3,previous));
+}
+function tvWeekendDate(){return tvWeek(S.day)+5}
+function tvWeekendSlots(start){return [[start,2],[start,3],[start+1,2],[start+1,3]]}
+function tvWeekendPlan(id){return TV_WEEKENDS.find(a=>a[0]===id)}
+function tvWeekendEntry(day,slot){
+ const start=tvWeek(day)+5, plan=tvOperation().marathons[start];
+ if(!plan)return [];
+ const index=tvWeekendSlots(start).findIndex(([d,i])=>d===day&&i===slot);
+ if(index<0)return [];
+ const a=tvWeekendPlan(plan.id);
+ return [{id:'marathon-'+start+'-'+index,title:tvText(...a[7][index]),group:a[5],type:a[6],q:76+index*3,marathon:plan,marathonIndex:index}];
+}
+function tvWeekendAvailable(start){
+ return !tvOperation().marathons[start]&&tvWeekendSlots(start).every(([d,i])=>tvEditable(d,i)&&!tvSlot(d,i).program);
+}
+function tvBuyWeekend(id){
+ const a=tvWeekendPlan(id),start=tvWeekendDate();
+ if(!a||!tvWeekendAvailable(start)||!pay(a[2]))return false;
+ tvOperation().marathons[start]={id,start,results:{},streak:0};
+ const grid=tvState().grid;
+ tvWeekendSlots(start).forEach(([d,i],j)=>{(grid[d]??={})[i]={program:'marathon-'+start+'-'+j}});
+ tvScene('marathon',tvText(...a[1]),tvText('Subota i nedjelja · 17:00 i 19:00','Saturday and Sunday · 17:00 and 19:00'));
+ return true;
+}
+function tvWeekendView(){
+ const start=tvWeekendDate(), active=tvOperation().marathons[start];
+ return `<p>${tvText('Paket rezerviše četiri termina. Uzastopna uspješna emitovanja podižu rejting. Bonus se isplaćuje u nedjelju ako sva četiri dostignu prag. Izostavljena emisija prekida niz i košta ugleda.','The bundle reserves four slots. Consecutive hits boost ratings. Earn the Sunday bonus if all four meet the target. Skipping a programme breaks the run and costs reputation.')}</p>
+ <div class="tv-cards">${TV_WEEKENDS.map(a=>`<div class="card"><div class="t">${tvText(...a[1])}</div><p>${eur(a[2])} · ≥ ${tvPct(a[3])} · ${tvText('Bonus','Bonus')} ${eur(a[4])}</p>
+ <ul>${a[7].map((title,i)=>`<li>${tvDate(start+Math.floor(i/2))} · ${TV_TIMES[2+i%2]} · ${tvText(...title)}${active?.id===a[0]&&active.results[i]!==undefined?' · '+tvPct(active.results[i]):''}</li>`).join('')}</ul>
+ ${active?.id===a[0]?`<span class="pill">${tvText('Zakazano','Booked')}</span>`:`<button class="btn p" data-tv-marathon="${a[0]}" ${tvWeekendAvailable(start)?'':'disabled'}>${tvWeekendAvailable(start)?tvText('Kupi paket','Buy bundle'):tvText('Termini zauzeti ili prošli','Slots occupied or elapsed')}</button>`}</div>`).join('')}</div>`;
+}
+function tvExpansionRating(day,i,p){
+ const guestIndex=p.ep?.guest??2;
+ const affinity=p.show?.guestAffinity?.[guestIndex]||0;
+ const guest=p.ep&&p.type==='tok-šou'?[.9,.45,.7][guestIndex]+affinity*.2+(p.ep.liveChoice==='continue'?1.1:p.ep.liveChoice==='ad'?-.8:0):0;
+ const editor=p.group==='news'&&tvCrew('editor',day)?.9:0;
+ const marathon=p.marathon?Math.min(2.4,p.marathon.streak*.8):0;
+ const fault=tvCrewRisk(day,i,p)?-2.3:0;
+ return {guest,editor,marathon,fault,total:guest+editor+marathon+fault};
+}
+function tvExtraAiring(day,i,p,rating,log){
+ if(tvCrewRisk(day,i,p))log.push('⚠️ '+TV_TIMES[i]+' · '+tvText('Tehnički kvar je smanjio rejting.','A technical fault reduced the rating.'));
+ let income=0;
+ if(p.type==='tok-šou'&&p.ep){
+  const guest=tvGuestName(p.show,p.ep), extended=p.ep.liveChoice==='continue';
+  const affinity=p.show.guestAffinity??={};
+  const guestIndex=p.ep.guest??2;
+  affinity[guestIndex]=clamp((affinity[guestIndex]||0)+(extended?1:-1),-3,3);
+  if(extended)S.rep=clamp(S.rep+1,0,100);
+  else if(p.ep.liveChoice==='ad')income+=900;
+  log.push('🎙️ '+esc(guest)+' · '+(extended?tvText('Produžen razgovor','Interview extended'):tvText('Reklamni blok','Ad break')));
+ }
+ for(const city of TV_CITY){
+  const record=tvOperation().cities[city[0]];
+  if(!record||record.from>day)continue;
+  record.n++;record.total+=tvLocalRating(city,p,rating);
+ }
+ const m=p.marathon;
+ if(m){
+  m.results[p.marathonIndex]=rating;
+  m.streak=rating>=tvWeekendPlan(m.id)[3]?m.streak+1:0;
+ }
+ const counts=S.scenario?.counts;
+ if(counts&&day<=28&&['news','doc','sport'].includes(p.group)&&rating>=(p.group==='sport'?9:7))counts[p.group]++;
+ if(S.scenario?.id==='public'&&['news','doc'].includes(p.group)&&rating>=7){
+  income+=1200;
+  log.push('🏛️ '+tvText('Javna podrška','Public grant')+' · '+eur(1200));
+ }
+ return income;
+}
+function tvClearMissedMarathon(i,p){
+ const d=S.day,start=tvWeek(d)+5,plan=tvOperation().marathons[start];
+ if(!plan||p?.marathon===plan)return;
+ const index=tvWeekendSlots(start).findIndex(([day,slot])=>d===day&&i===slot);
+ if(index>=0&&plan.results[index]===undefined){plan.results[index]=0;plan.streak=0;plan.missed=(plan.missed||0)+1}
+}
+function tvBusinessEnd(log){
+ const day=S.day, budget=tvBudget();
+ if(budget.through===day)return;
+ budget.through=day;
+ budget.accrued+=tvWage(day);
+ if(day%7===0){
+  S.money+=budget.reserve-Math.round(budget.accrued);
+  if(budget.accrued||budget.reserve)log.push('💶 '+tvText('Plate','Payroll')+' '+eur(Math.round(budget.accrued))+' · '+tvText('Vraćena rezerva','Reserve returned')+' '+eur(budget.reserve));
+  budget.reserve=0;
+  const marathon=tvOperation().marathons[day-1];
+  if(marathon){
+   const a=tvWeekendPlan(marathon.id), success=Object.values(marathon.results).filter(r=>r>=a[3]).length;
+   if(success===4)S.money+=a[4];
+   if(marathon.missed)S.rep=clamp(S.rep-marathon.missed*2,0,100);
+   log.push('📺 '+tvText(...a[1])+' · '+success+'/4 · '+(success===4?'+'+eur(a[4]):tvText('Bez bonusa','No bonus')));
+  }
+ }
+}
+function tvScenarioEnd(log){
+ const s=S.scenario;
+ if(!s||s.result||S.day!==28)return;
+ const goal=tvMode(s.id)[5];
+ const met=goal==='local'?S.subs>=8000&&S.money>=40000:goal==='sport'?s.counts.sport>=8&&!!tvOperation().cities.banja:s.counts.news>=8&&s.counts.doc>=6&&S.money>=0;
+ s.result=met?'won':'missed';
+ const title=met?tvText('Scenarij osvojen','Scenario won'):tvText('Cilj scenarija promašen','Scenario goal missed');
+ log.push('🏁 '+title);
+ tvScene('goal',title,tvText(tvMode(s.id)[1],tvMode(s.id)[2]));
+}
+function tvManagementAction(d){
+ if(d.tvReserve)return tvBudgetMove(+d.tvReserve);
+ if(d.tvHire||d.tvFire)return tvCrewAction(d.tvHire||d.tvFire,!!d.tvHire);
+ if(d.tvCity)return tvAddRegion(d.tvCity);
+ if(d.tvMarathon)return tvBuyWeekend(d.tvMarathon);
+ return null;
 }
 
 showIntro(false);
