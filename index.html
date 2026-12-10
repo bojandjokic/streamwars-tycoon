@@ -107,6 +107,9 @@ button{font:inherit;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--pink);color:#fff;border:3px solid #000;border-radius:12px;padding:8px 16px;font-weight:800;z-index:60;box-shadow:0 4px 0 #000;max-width:90vw;text-align:center}
 </style>
 <style>
+#scenarioStatus:empty{display:none}
+#scenarioStatus{margin:0 0 6px;color:#ffe59a;font-size:13px;font-weight:800;text-align:center}
+.scenario-brief h3{margin-top:0}
 #goal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0}
 .gb{position:relative;height:20px;border:3px solid #000;border-radius:999px;background:#1d1636;overflow:hidden}
 .gb i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#7be08a,#2fae6a);transition:width .5s}.gb.sg i{background:linear-gradient(#ffd86b,#e8a33a)}.gb.dg i{background:linear-gradient(#ff8a7a,#e2463b)}
@@ -140,6 +143,7 @@ select:disabled,input:disabled{color:#5a4d6e;background-color:#ece8f2}
     <button class="hb" id="bEnd">Završi dan</button>
   </div>
   <div id="goal"><div class="gb"><i id="gSubs"></i><span id="gSubsT"></span></div><div class="gb dg"><i id="gDebt"></i><span id="gDebtT"></span></div><div class="gb sg"><i id="gSea"></i><span id="gSeaT"></span></div></div>
+  <div id="scenarioStatus"></div>
   <div id="stage"><canvas id="cv" width="960" height="664"></canvas></div>
   <div id="ticker"><div id="tickerInner">Dobrodošli u Stream Tower…</div></div>
   <div id="hint">Klikni na vrata da odeš do prostorije (lift te vozi između spratova). Sat se zaustavlja dok si u prostoriji, ali svaka akcija troši vrijeme. Dan se završava u 20:00.</div>
@@ -460,7 +464,7 @@ function genOffer(){
 function mkItem(o){return Object.assign({id:uid++,fresh:1,hype:0,status:'live',original:false,bingeT:0,airLeft:0,airNext:0,peak:0},o)}
 function rivalCat(n,qa,qb){const a=[];for(let i=0;i<n;i++){const g=pick(GENRES).id;a.push(mkItem({title:genTitle(g),genre:g,type:pick(['film','serija']),q:ri(qa,qb),fresh:rnd(0.5,1)}))}return a}
 
-function newGame(name,logo){
+function newGame(name,logo,mode){
  uid=1;
  tvMonthSelection=0;
  S={name,logo:companyMark(logo)[0],day:1,min:480,money:250000,subs:5000,rep:50,price:9.99,capacity:30000,security:0,
@@ -468,8 +472,8 @@ function newGame(name,logo){
   trends:initTrends(),nextTrends:null,aff:60,inv:{},giftLog:{},whim:null,injectCD:0,rescueDay:-99,
   starToken:0,hangover:0,hackedNext:false,premiereToday:false,coffees:0,chatted:false,sabToday:0,won:false,over:false,
   likes:[],dislikes:[],combos:{},actPool:[],known:{},mkSel:null,dirPool:[],wrPool:[],rivals:[]};
- S.nextTrends=rollNext(S.trends);S.diff=+(document.getElementById('df')?.value??1);S.money=[350000,250000,150000][S.diff];
- tvStartMode(document.getElementById('tvMode')?.value);
+ S.nextTrends=rollNext(S.trends);S.diff=+(document.getElementById('df')?.value??1);S.money=tvOpeningCash(tvMode('free'),S.diff);
+ tvStartMode(mode);
  const gs=[...GIFTS].sort(()=>Math.random()-0.5);S.likes=[gs[0].id,gs[1].id];S.dislikes=[gs[2].id];
  S.rivals=[
   {id:0,name:'Streamzilla',e:'🦖',col:'#e2463b',boss:'Rex Gutić',subs:40000,money:400000,rep:55,sec:1,prod:null,angry:0,catalog:[]},
@@ -480,15 +484,19 @@ function newGame(name,logo){
  while(S.offers.length<7)S.offers.push(genOffer());
  rollPools();
  S.history.push({d:1,p:S.subs,a:S.rivals[0].subs,b:S.rivals[1].subs});
- addNews(`📡 ${S.name} je upravo pokrenut. Investitori „umjereno optimistični”.`);
+ tvSeedMode();
+ S.news.push({d:1,t:tvModeOpening(),opening:true});
+ updTicker();
  save();
 }
 function rollPools(){const sh=n=>[...Array(n).keys()].sort(()=>Math.random()-0.5);S.dirPool=sh(DIRECTORS.length).slice(0,4);S.wrPool=sh(WRITERS.length).slice(0,3);const ap=sh(ACTORS.length-1).slice(0,4);ap.push(ACTORS.length-1);S.actPool=ap}
 function addNews(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,40);updTicker()}
-function updTicker(){const items=S.news.slice(0,6).map(n=>n.t).concat([pick(FILLER),pick(FILLER)]);$('#tickerInner').textContent=items.join('   ✦   ')}
+function updTicker(){const items=S.news.slice(0,6).map(tvNewsText).concat([pick(FILLER),pick(FILLER)]);$('#tickerInner').textContent=items.join('   ✦   ')}
 function save(){try{localStorage.setItem('swt_save',JSON.stringify({S,uid}))}catch(e){}}
 function restoreGameState(d){
  S=d.S;uid=d.uid;S.combos=S.combos||{};
+ const oldOpening=S.news?.find(n=>n.d===1&&typeof n.t==='string'&&n.t.endsWith('je upravo pokrenut. Investitori „umjereno optimistični”.'));
+ if(oldOpening){oldOpening.opening=true;oldOpening.t=tvModeOpening()}
  if(!S.actPool||!S.actPool.length)rollPools();
  S.productions.forEach(p=>{if(!p.id)p.id=uid++;if(p.dil===undefined)p.dil=1});
  sf=null;
@@ -1156,7 +1164,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 function hud(){
- paintCompanyHud();hudExtra();
+ paintCompanyHud();hudExtra();tvModeHud();
  $('#hLogo').textContent=S.name;$('#hMoney').textContent=eur(S.money);$('#hMoney').style.color=S.money<0?'#ff6b6b':'';
  $('#hSubs').textContent=fmt(S.subs);$('#hRep').textContent=Math.round(S.rep);
  $('#hAff').textContent=Math.round(S.aff)+'/100';
@@ -1446,6 +1454,7 @@ const VIEWS={
  },
  reception(){
   return{sub:'„Dobrodošli. Lift radi. Uglavnom.”',html:`
+   ${tvOpeningBrief()}
    <h3>${tvText(`Kako se igra`,`How to play`)}</h3>
    <ul class="rep">
     <li>${tvText(`<b>Berza (3)</b>: kupuj licence. <b>Studio (4)</b>: snimaj originale. <b>Kancelarija (5)</b>: postavi 3 preporuke, cijenu i izbaci gotove produkcije (bindž ili epizoda po epizoda).`,`<b>Exchange (3)</b>: buy licences. <b>Studio (4)</b>: shoot originals. <b>Office (5)</b>: set 3 recommendations, a price and release finished productions (binge or episode by episode).`)}</li>
@@ -1453,9 +1462,9 @@ const VIEWS={
     <li>${tvText(`<b>Marketing (2)</b> diže hajp, <b>Žarko (2)</b> sabotira konkurenciju, <b>Serveri (6)</b> moraju izdržati premijere.`,`<b>Marketing (2)</b> raises hype, <b>Žarko (2)</b> sabotages the competition, the <b>Servers (6)</b> must survive premieres.`)}</li>
     <li>${tvText(`<b>Krov (6)</b>: kad sezona završi, odluči – obnoviti ili otkazati. <b>Kantina (4)</b>: tračevi.`,`<b>Roof (6)</b>: when a season ends, decide – renew or cancel. <b>Canteen (4)</b>: gossip.`)}</li>
     <li>${tvText(`<b>Valentina (5)</b>: poklone kupuješ u lobiju. Ispunjavaj njene hirove – spasiće te kad zagusti.`,`<b>Valentina (5)</b>: buy gifts in the lobby. Fulfil her whims – she will save you when things get tight.`)}</li>
-    <li>${tvText(`Cilj: <b>600.000 pretplatnika i prvo mjesto</b>. Gubiš ako dug pređe 150.000 € bez spasa.`,`Goal: <b>600,000 subscribers and first place</b>. You lose if debt exceeds 150,000 € with no bailout.`)}</li></ul>
+    ${!S.scenario?`<li>${tvText('Cilj slobodne igre je prvo mjesto sa 600.000 pretplatnika.','The free-play goal is first place with 600,000 subscribers.')}</li>`:''}</ul>
    <h3>${tvText(`Oglasna tabla`,`Bulletin board`)}</h3>
-   <ul class="rep">${S.news.slice(0,15).map(n=>`<li><span class="pill">${tvText(`Dan`,`Day`)} ${n.d}</span> ${n.t}</li>`).join('')}</ul>
+   <ul class="rep">${S.news.slice(0,15).map(n=>`<li><span class="pill">${tvText(`Dan`,`Day`)} ${n.d}</span> ${esc(tvNewsText(n))}</li>`).join('')}</ul>
    <div class="row"><button class="btn d" onclick="exportGameFile()">${tvText('Sačuvaj igru kao fajl','Save game to file')}</button><button class="btn d" onclick="openGameFilePicker()">${tvText('Učitaj igru iz fajla','Load game from file')}</button></div>
    <details style="margin-top:10px"><summary><b>${tvText(`Kod igre (sačuvaj / učitaj)`,`Game code (save / load)`)}</b></summary><textarea id="svc" rows="3" style="width:100%;margin:6px 0;font:12px monospace"></textarea><div class="row"><button class="btn" onclick="svOut()">${tvText(`Kopiraj kod`,`Copy code`)}</button><button class="btn" onclick="svIn()">${tvText(`Učitaj kod`,`Load code`)}</button></div></details>
    <div class="row"><button class="btn d" onclick="A.restart()">Nova igra (briše trenutnu)</button></div>`};
@@ -1606,19 +1615,26 @@ function showReport(L,s0,m0){
 function showIntro(fresh){
  const has=!fresh&&load();
  modal('intro','linear-gradient(90deg,#ff4f9a,#7b3fe4)','📺','StreamWars Tycoon','Moderni rimejk Mad TV-a: ratovi striming servisa u jednoj zgradi',`
-  <p>Upravo si postao direktor malog, tek osnovanog striming servisa u ogromnoj poslovnoj zgradi. Kupuj licence, snimaj originale, igraj se algoritmom, sabotiraj <b>Streamzillu</b> i <b>WatchHole+</b> – i ne zaboravi Valentinu, investitorku čija naklonost te može spasiti bankrota.</p>
+  <p id="tvModePremise" class="note"></p>
   <div class="row"><label for="nm"><b>Ime servisa:</b></label><input id="nm" value="KućniBioskop+" maxlength="18" style="font:inherit;font-size:16px;border:3px solid #000;border-radius:10px;padding:7px;min-height:42px"></div>
   ${companyPicker()}
   ${tvModePicker()}
   <div class="row"><label for="df"><b>${tvText('Težina:','Difficulty:')}</b></label><select id="df"><option value="0">${tvText('Lako','Easy')}</option><option value="1" selected>${tvText('Normalno','Normal')}</option><option value="2">${tvText('Teško','Hard')}</option></select></div>
-  <div class="row" style="margin-top:12px"><button class="btn p" id="ng">Nova igra</button>${has?`<button class="btn g saved-company" id="cg">${brandGlyph(companyMark(S.logo).slice(2),companyMark(S.logo)[0])}<span>${tvText('Nastavi: ','Continue: ')}${esc(S.name)} (${tvText('dan','day')} ${S.day})</span></button>`:''}</div>
+  <div class="row" style="margin-top:12px"><button class="btn p" id="ng">Nova igra</button>${has?`<button class="btn g saved-company" id="cg">${brandGlyph(companyMark(S.logo).slice(2),companyMark(S.logo)[0])}<span>${tvText('Nastavi: ','Continue: ')}${esc(S.name)} (${tvText('dan','day')} ${S.day} · ${tvText(...tvMode(S.scenario?.id).slice(1,3))})</span></button>`:''}</div>
   <div class="row"><button class="btn d" id="importAtStart">${tvText('Učitaj igru iz fajla','Load game from file')}</button></div>
   <p class="m">${tvText('Sačuvaj igru kao JSON fajl i učitaj je kasnije ili na drugom računaru. Automatsko čuvanje u pregledaču ostaje dostupno.','Save the game as a JSON file and load it later or on another computer. Browser autosave is still available.')}</p>`);
  $('#importAtStart').onclick=openGameFilePicker;
  const scenario=$('#tvMode'), hint=$('#tvModeHint');
- scenario.onchange=()=>{hint.textContent=[tvModeTarget(tvMode(scenario.value)),tvModeRule(scenario.value)].filter(Boolean).join(' ')};
- scenario.onchange();
- $('#ng').onclick=()=>{newGame($('#nm').value.trim().slice(0,18)||'KućniBioskop+', $('input[name="company-logo"]:checked')?.value);P.floor=0;P.x=130;P.tgt=null;P.state='idle';lift.pos=0;closeModal();openRoom('reception')};
+ const updateScenario=()=>{
+  const mode=tvMode(scenario.value), diff=+$('#df').value;
+  $('#tvModePremise').textContent=tvText(...TV_MODE_BRIEFINGS[mode[0]].premise);
+  const cash=tvOpeningCash(mode,diff), subs=mode[4]??5000;
+  hint.textContent=[tvText('Početak','Starting resources')+' · '+eur(cash)+' · '+fmt(subs)+' '+tvText('pretplatnika','subscribers'),tvModeTarget(mode),tvModeRule(mode[0])].filter(Boolean).join(' · ');
+ };
+ scenario.onchange=updateScenario;
+ $('#df').onchange=updateScenario;
+ updateScenario();
+ $('#ng').onclick=()=>{newGame($('#nm').value.trim().slice(0,18)||'KućniBioskop+', $('input[name="company-logo"]:checked')?.value,scenario.value);P.floor=0;P.x=130;P.tgt=null;P.state='idle';lift.pos=0;closeModal();openRoom('reception')};
  const c=$('#cg');if(c)c.onclick=()=>{updTicker();closeModal()};
 }
 /* ---------------- STATION AND ADVERTISER MARKS ---------------- */
@@ -2336,6 +2352,8 @@ function tvClick(e){
 $('#bBig').onclick=()=>{document.body.classList.toggle('big');try{localStorage.setItem('swt_big',document.body.classList.contains('big')?1:0)}catch(e){}};try{if(localStorage.getItem('swt_big')==1)document.body.classList.add('big')}catch(e){}
 $('#bTV').onclick=()=>{if(S&&!S.over&&$('#modal').classList.contains('hidden'))tvOpen('today',S.day)};
 document.addEventListener('click',e=>{
+ const briefing=e.target.closest('[data-tv-brief]');
+ if(briefing&&S&&!S.over)tvOpen(briefing.dataset.tvBrief,S.day);
  if(e.target.closest('[data-tv-originals]')&&S&&!S.over)tvOpen('originals',S.day);
  if(e.target.closest('[data-tv-agent]')&&S&&!S.over)tvOpen('sport',S.day);
 });
@@ -2761,14 +2779,88 @@ function tvModeTarget(mode){
  };
  return goals[mode[5]]?tvText(...goals[mode[5]]):tvText('Bez vremenskog ograničenja.','No time limit.');
 }
+const TV_MODE_BRIEFINGS={
+ free:{
+  premise:['Pokrećeš vlastiti kanal u Stream Toweru. Biraj hoćeš li prvo graditi striming katalog ili popuniti TV program.','You are launching your own channel in Stream Tower. Build a streaming catalogue or fill your TV schedule first.'],
+  first:['Otvori TV režiju i izaberi prvi termin ili idi na Berzu po novu licencu.','Open the TV desk and pick a slot, or visit the Exchange for a new licence.'],
+  tab:'today',button:['Otvori TV režiju','Open TV desk']
+ },
+ local:{
+  premise:['Preuzeo si postojeću lokalnu televiziju kojoj prijeti gašenje. Vraćaš publiku s ograničenim budžetom.','You are taking over an existing local station on the verge of closing. Win back its audience on a tight budget.'],
+  first:['U novoj igri jutarnji magazin je već zakazan za 10:00 prvog dana. Možeš mu dodijeliti reklamu ili pomjeriti emisiju.','In a new game, the morning magazine is booked for 10:00 on day one. You can assign an ad or move the show.'],
+  tab:'grid',button:['Otvori TV raspored','Open TV schedule']
+ },
+ sports:{
+  premise:['Otvaraš sportski kanal. Prvi ugovor za gradski košarkaški derbi već je u programskoj šemi nove igre.','You are launching a sports station. A city basketball derby is already in the new game’s schedule.'],
+  first:['Derbi je zakazan za 17:00 drugog dana. Pregledaj prenose i planiraj širenje signala u Banju Luku.','The derby is booked for 17:00 on day two. Review your live rights and plan to expand into Banja Luka.'],
+  tab:'sport',button:['Otvori sportske prenose','Open sports broadcasts']
+ },
+ public:{
+  premise:['Preuzeo si javni servis. Dnevnik i dokumentarci su tvoja programska obaveza, a uspješna emitovanja donose javnu podršku.','You are taking over a public broadcaster. News and documentaries are your programming obligations, and successful broadcasts earn public funding.'],
+  first:['Nova igra počinje sa zakazanim dnevnikom u 14:00 i dokumentarcem u 19:00. U Redakciji možeš urediti priloge.','A new game starts with a 14:00 bulletin and a 19:00 documentary. You can edit the stories in the Newsroom.'],
+  tab:'news',button:['Otvori Redakciju','Open Newsroom']
+ }
+};
+function tvModeOpening(){
+ const mode=tvMode(S.scenario?.id);
+ return '📡 '+S.name+' · '+tvText(mode[1],mode[2])+'. '+tvText(...TV_MODE_BRIEFINGS[mode[0]].premise);
+}
+function tvNewsText(entry){return entry.opening?tvModeOpening():entry.t}
+function tvSeedMode(){
+ const id=S.scenario?.id;
+ if(!id)return;
+ const tv=tvState();
+ const right={plan:'single',from:1,until:7,exclusive:false,vod:false,remaining:1};
+ if(id==='local'){
+  tv.rights.morning={...right};
+  tv.grid[1]={0:{program:'morning'}};
+ }
+ if(id==='sports'){
+  const [, , , offset,slot]=TV_SPORT[0], day=1+offset;
+  tv.rights['event-'+day+'-basket']=true;
+  tv.grid[day]={[slot]:{program:'basket'}};
+ }
+ if(id==='public'){
+  tv.rights.nature={...right};
+  tv.news[1]=['local','weather','science'];
+  tv.grid[1]={1:{program:'bulletin'},3:{program:'nature'}};
+ }
+}
+function tvModeProgress(){
+ const s=S.scenario;
+ if(!s)return tvText('Bez roka','No deadline');
+ if(s.result)return s.result==='won'?tvText('Cilj ostvaren','Goal reached'):tvText('Cilj promašen','Goal missed');
+ const gameDay=tvText('Dan','Day')+' '+S.day+'/28';
+ const count=(key,target,sr,en)=>tvText(sr,en)+' '+s.counts[key]+'/'+target;
+ if(s.id==='local')return [gameDay,fmt(S.subs)+' / 8.000 '+tvText('pretplatnika','subscribers'),eur(S.money)+' / '+eur(40000)].join(' · ');
+ if(s.id==='sports')return [gameDay,count('sport',8,'Prenosi','Broadcasts'),'Banja Luka '+(S.tv?.operation?.cities?.banja?'✓':'—')].join(' · ');
+ return [gameDay,count('news',8,'Dnevnici','Bulletins'),count('doc',6,'Dokumentarci','Documentaries'),tvText('Dug','Debt')+' '+eur(Math.max(0,-S.money))].join(' · ');
+}
+function tvOpeningBrief(){
+ const mode=tvMode(S.scenario?.id), copy=TV_MODE_BRIEFINGS[mode[0]];
+ return `<section class="note scenario-brief"><h3>${tvText(mode[1],mode[2])}</h3>
+ <p>${tvText(...copy.premise)}</p><p><b>${tvModeTarget(mode)}</b></p>
+ ${S.day===1?`<p>${tvText(...copy.first)}</p>`:''}<p>${tvModeProgress()}</p>
+ <button type="button" class="btn p" data-tv-brief="${copy.tab}">${tvText(...copy.button)}</button></section>`;
+}
+function tvModeHud(){
+ const mode=tvMode(S.scenario?.id);
+ const text=tvText(mode[1],mode[2])+' · '+tvModeProgress();
+ const el=$('#scenarioStatus');
+ if(el.textContent!==text)el.textContent=text;
+}
+
 function tvModePicker(){
  return `<div class="row"><label for="tvMode"><b>${tvText('Scenarij','Scenario')}</b></label><select id="tvMode">${TV_MODES.map(a=>`<option value="${a[0]}">${tvText(a[1],a[2])}</option>`).join('')}</select></div><p id="tvModeHint" class="m" aria-live="polite"></p>`;
+}
+function tvOpeningCash(mode,diff){
+ return mode[3]===null?[350000,250000,150000][diff]:Math.round(mode[3]*[1.2,1,.85][diff]);
 }
 function tvStartMode(id){
  const a=tvMode(id);
  if(!a[5])return;
  S.scenario={id:a[0],counts:{sport:0,news:0,doc:0}};
- S.money=Math.round(a[3]*[1.2,1,.85][S.diff]);
+ S.money=tvOpeningCash(a,S.diff);
  S.subs=a[4];
  if(a[5]==='public')S.rep=62;
 }
@@ -2812,7 +2904,6 @@ function tvBudgetMove(value){
 }
 function tvOperationsView(){
  const b=tvBudget(), scenario=tvMode(S.scenario?.id);
- const goal=S.scenario;
  return `<div class="tv-cards"><div class="card"><div class="t">${tvText('Sedmični budžet','Weekly budget')}</div>
  <p>${tvText('Gotovina','Cash')} <b>${eur(S.money)}</b> · ${tvText('Rezerva za TV produkciju','TV production reserve')} <b>${eur(b.reserve)}</b></p>
  <p>${tvText('Plaćena TV produkcija','TV production paid')} ${eur(b.production)} · ${tvText('Licence i prenosi','Licences and live rights')} ${eur(b.rights||0)} · ${tvText('Procjena nedjeljne isplate plata','Estimated Sunday payroll')} ${eur(tvFuturePayroll())}</p>
@@ -2820,7 +2911,7 @@ function tvOperationsView(){
  <p class="m">${tvText('Rezerva plaća pilot i sezonu prije gotovine. Ostatak se vraća u nedjelju.','The reserve pays pilot and season costs before cash. Any remainder returns on Sunday.')}</p>
  <div class="row"><button type="button" class="btn p" data-tv-reserve="10000">${tvText('Odvoji','Reserve')} 10.000 €</button>${b.reserve?`<button type="button" class="btn d" data-tv-reserve="${-b.reserve}">${tvText('Vrati rezervu','Release reserve')}</button>`:''}</div></div>
  <div class="card"><div class="t">${tvText(scenario[1],scenario[2])}</div><p>${tvModeTarget(scenario)} ${tvModeRule(scenario[0])}</p>
- ${goal?`<p>${tvText('Sport / vijesti / dokumentarci','Sport / news / documentaries')} · ${goal.counts.sport} / ${goal.counts.news} / ${goal.counts.doc}</p><p>${goal.result?goal.result==='won'?tvText('Ostvaren','Won'):tvText('Cilj promašen','Goal missed'):tvText('U toku','In progress')}</p>`:''}</div></div>
+ <p>${tvModeProgress()}</p></div></div>
  <h3>${tvText('Ekipa','Crew')}</h3><div class="tv-cards">${TV_STAFF.map((a,i)=>{
   const info=[['Pronalazi ekskluzivne vijesti i jača dnevnik.','Finds exclusive stories and boosts the news.'],['Smanjuje cijenu pilota i sezone za 15%.','Cuts pilot and season costs by 15%.'],['Pokriva tehničke kvarove. Nakon tri zahtjevna prenosa pokrivenost opada.','Covers technical faults. Coverage drops after three demanding broadcasts.']][i];
   const active=tvCrew(a[0]), tomorrow=tvCrew(a[0],S.day+1);
@@ -3714,7 +3805,7 @@ function xel(el){if(el.nodeType===3){xt(el);return}if(el.nodeType!==1||/^(SCRIPT
 new MutationObserver(ms=>{if(LANG!=='en')return;ms.forEach(m=>{if(m.type==='characterData')xt(m.target);else m.addedNodes.forEach(xel)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
 function setLang(l){LANG=l;try{localStorage.setItem('swt_lang',l)}catch(e){}document.documentElement.lang=l;$('#selLang').value=l;CC.clear();
  if(l==='en')xel(document.body);else{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const o=OG.get(n);if(o&&o.out===n.nodeValue&&o.src!==o.out)n.nodeValue=o.src}document.querySelectorAll('[data-o-title],[data-o-aria-label]').forEach(e=>AT.forEach(a=>{if(e.hasAttribute('data-o-'+a)){e.setAttribute(a,e.getAttribute('data-o-'+a));e.removeAttribute('data-o-'+a)}}))}
- try{if(S){hud();updTicker();if(cur==='tv')tvOpen();else refresh()}}catch(e){}}
+ try{if(cur==='intro')$('#tvMode')?.onchange?.();if(S){hud();updTicker();if(cur==='tv')tvOpen();else refresh()}}catch(e){}}
 $('#selLang').onchange=e=>setLang(e.target.value);
 setLang(LANG);
 {const sp=$('#splash'),fl=$('#spFill'),tx=$('#spTxt'),bs=sp.querySelectorAll('[data-l]');let pct=0,chosen=null,gone=false;
